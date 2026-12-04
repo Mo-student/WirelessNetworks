@@ -50,8 +50,7 @@ flowchart LR
 
 **Figuur 1 — Bekabeling Pico + sensoren**
 
-> TODO (Roeland): `diagrams/pico-breadboard.svg` toevoegen, dan deze regel vervangen door
-> `![Bekabeling Pico](diagrams/pico-breadboard.svg)`
+ `![Bekabeling Pico](diagrams/pico-breadboard.svg)`
 
 **Figuur 2 — Bekabeling Raspberry Pi + RFM95W**
 

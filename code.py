@@ -4,7 +4,6 @@ import aioble
 import asyncio
 import struct
 import time
-from machine import Pin, I2C, ADC
 
 # -----------------------------
 # BH1750 Setup

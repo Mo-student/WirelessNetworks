@@ -1,0 +1,188 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 800" width="900" height="800" font-family="Arial, Helvetica, sans-serif" xmlns:c2pa="http://c2pa.org/manifest">
+  <defs>
+    <pattern id="holes" x="0" y="141" width="18" height="18" patternUnits="userSpaceOnUse">
+      <rect x="6" y="6" width="6" height="6" rx="1" fill="#3a3a3a"/>
+    </pattern>
+    <pattern id="pins" x="0" y="141" width="18" height="18" patternUnits="userSpaceOnUse">
+      <circle cx="9" cy="9" r="3.2" fill="#d4af37" stroke="#8a6d00" stroke-width="0.8"/>
+    </pattern>
+  </defs>
+  <style>
+    .w { fill: none; stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; }
+    .peg { stroke: #222; stroke-width: 1.2; }
+    .pn { font-size: 8.5px; fill: #e8f5e9; }
+    .pnu { font-size: 9.5px; font-weight: bold; fill: #ffffff; }
+    .lbl { font-size: 12px; font-weight: bold; fill: #222; }
+    .box { fill: #eef2f7; stroke: #445; stroke-width: 2; }
+    .small { font-size: 9px; fill: #666; }
+  </style>
+
+  <rect width="900" height="800" fill="#ffffff"/>
+  <text x="450" y="30" text-anchor="middle" font-size="18" font-weight="bold" fill="#111">Raspberry Pi Pico on breadboard - Moisture sensor + BH1750</text>
+
+  <!-- ============ BREADBOARD ============ -->
+  <rect x="276" y="105" width="354" height="510" rx="8" fill="#f3ead7" stroke="#b8a98a" stroke-width="2"/>
+  <rect x="432" y="105" width="36" height="510" fill="#d9cfb8"/>
+  <rect x="342" y="141" width="90" height="450" fill="url(#holes)"/>
+  <rect x="468" y="141" width="90" height="450" fill="url(#holes)"/>
+  <rect x="288" y="141" width="36" height="450" fill="url(#holes)"/>
+  <rect x="576" y="141" width="36" height="450" fill="url(#holes)"/>
+  <!-- rail stripes -->
+  <line x1="287" y1="141" x2="287" y2="591" stroke="#1976d2" stroke-width="2"/>
+  <line x1="325" y1="141" x2="325" y2="591" stroke="#d32f2f" stroke-width="2"/>
+  <line x1="575" y1="141" x2="575" y2="591" stroke="#d32f2f" stroke-width="2"/>
+  <line x1="613" y1="141" x2="613" y2="591" stroke="#1976d2" stroke-width="2"/>
+  <g font-size="14" font-weight="bold" text-anchor="middle">
+    <text x="297" y="133" fill="#1976d2">-</text>
+    <text x="315" y="133" fill="#d32f2f">+</text>
+    <text x="585" y="133" fill="#d32f2f">+</text>
+    <text x="603" y="133" fill="#1976d2">-</text>
+  </g>
+  <!-- column letters -->
+  <g font-size="9" fill="#777" text-anchor="middle">
+    <text x="351" y="128">a</text><text x="369" y="128">b</text><text x="387" y="128">c</text><text x="405" y="128">d</text><text x="423" y="128">e</text>
+    <text x="477" y="128">f</text><text x="495" y="128">g</text><text x="513" y="128">h</text><text x="531" y="128">i</text><text x="549" y="128">j</text>
+  </g>
+  <!-- row numbers -->
+  <g font-size="8" fill="#777" text-anchor="middle">
+    <text x="334" y="153">1</text>
+    <text x="334" y="225">5</text>
+    <text x="334" y="315">10</text>
+    <text x="334" y="405">15</text>
+    <text x="334" y="495">20</text>
+    <text x="334" y="585">25</text>
+  </g>
+
+  <!-- ============ PICO ============ -->
+  <rect x="430" y="116" width="40" height="26" rx="3" fill="#bfc5cc" stroke="#555" stroke-width="1.5"/>
+  <text x="450" y="133" text-anchor="middle" font-size="9" font-weight="bold" fill="#222">USB</text>
+  <rect x="376" y="138" width="149" height="372" rx="5" fill="#1b7a3a" stroke="#0d4d22" stroke-width="2"/>
+  <rect x="378" y="141" width="18" height="360" fill="url(#pins)"/>
+  <rect x="504" y="141" width="18" height="360" fill="url(#pins)"/>
+  <text x="450" y="330" text-anchor="middle" font-size="13" font-weight="bold" fill="#e8f5e9" opacity="0.5" transform="rotate(-90 450 330)">Raspberry Pi Pico</text>
+
+  <!-- highlighted pins -->
+  <circle cx="387" cy="150" r="6.5" fill="none" stroke="#2e7d32" stroke-width="2.5"/>
+  <circle cx="387" cy="168" r="6.5" fill="none" stroke="#f57c00" stroke-width="2.5"/>
+  <circle cx="387" cy="186" r="6.5" fill="none" stroke="#fff" stroke-width="2.5"/>
+  <circle cx="513" cy="222" r="6.5" fill="none" stroke="#ff5252" stroke-width="2.5"/>
+  <circle cx="513" cy="276" r="6.5" fill="none" stroke="#fff" stroke-width="2.5"/>
+  <circle cx="513" cy="312" r="6.5" fill="none" stroke="#ce93d8" stroke-width="2.5"/>
+
+  <!-- left pin names (rows 1-20) -->
+  <g class="pn">
+    <text class="pnu" x="398" y="153">GP0 (1)</text>
+    <text class="pnu" x="398" y="171">GP1 (2)</text>
+    <text class="pnu" x="398" y="189">GND (3)</text>
+    <text x="398" y="207">GP2 (4)</text>
+    <text x="398" y="225">GP3 (5)</text>
+    <text x="398" y="243">GP4 (6)</text>
+    <text x="398" y="261">GP5 (7)</text>
+    <text x="398" y="279">GND (8)</text>
+    <text x="398" y="297">GP6 (9)</text>
+    <text x="398" y="315">GP7 (10)</text>
+    <text x="398" y="333">GP8 (11)</text>
+    <text x="398" y="351">GP9 (12)</text>
+    <text x="398" y="369">GND (13)</text>
+    <text x="398" y="387">GP10 (14)</text>
+    <text x="398" y="405">GP11 (15)</text>
+    <text x="398" y="423">GP12 (16)</text>
+    <text x="398" y="441">GP13 (17)</text>
+    <text x="398" y="459">GND (18)</text>
+    <text x="398" y="477">GP14 (19)</text>
+    <text x="398" y="495">GP15 (20)</text>
+  </g>
+  <!-- right pin names (rows 1-20 = pins 40..21) -->
+  <g class="pn" text-anchor="end">
+    <text x="502" y="153">(40) VBUS</text>
+    <text x="502" y="171">(39) VSYS</text>
+    <text x="502" y="189">(38) GND</text>
+    <text x="502" y="207">(37) 3V3_EN</text>
+    <text class="pnu" x="502" y="225">(36) 3V3</text>
+    <text x="502" y="243">(35) ADC_VREF</text>
+    <text x="502" y="261">(34) GP28</text>
+    <text class="pnu" x="502" y="279">(33) AGND</text>
+    <text x="502" y="297">(32) GP27</text>
+    <text class="pnu" x="502" y="315">(31) GP26</text>
+    <text x="502" y="333">(30) RUN</text>
+    <text x="502" y="351">(29) GP22</text>
+    <text x="502" y="369">(28) GND</text>
+    <text x="502" y="387">(27) GP21</text>
+    <text x="502" y="405">(26) GP20</text>
+    <text x="502" y="423">(25) GP19</text>
+    <text x="502" y="441">(24) GP18</text>
+    <text x="502" y="459">(23) GND</text>
+    <text x="502" y="477">(22) GP17</text>
+    <text x="502" y="495">(21) GP16</text>
+  </g>
+
+  <!-- ============ BH1750 MODULE ============ -->
+  <rect class="box" x="30" y="125" width="150" height="195" rx="8"/>
+  <text x="95" y="148" text-anchor="middle" font-size="15" font-weight="bold" fill="#222">BH1750</text>
+  <text x="95" y="162" text-anchor="middle" class="small">light sensor (I2C)</text>
+  <g class="lbl" text-anchor="end">
+    <text x="168" y="174">SDA</text>
+    <text x="168" y="204">SCL</text>
+    <text x="168" y="234">GND</text>
+    <text x="168" y="264">VCC</text>
+    <text x="168" y="294" fill="#888" font-weight="normal">ADDR (NC)</text>
+  </g>
+
+  <!-- ============ MOISTURE SENSOR ============ -->
+  <rect class="box" x="660" y="220" width="170" height="185" rx="8"/>
+  <text x="745" y="375" text-anchor="middle" font-size="14" font-weight="bold" fill="#222">Soil moisture</text>
+  <text x="745" y="391" text-anchor="middle" class="small">analog sensor</text>
+  <g class="lbl">
+    <text x="672" y="254">VCC</text>
+    <text x="672" y="304">GND</text>
+    <text x="672" y="354">AOUT</text>
+  </g>
+
+  <!-- ============ WIRES ============ -->
+  <!-- BH1750 VCC -> right + rail (runs under the board) -->
+  <path class="w" stroke="#d32f2f" d="M180 260 H252 V640 H585 V582"/>
+  <!-- BH1750 GND -> left - rail -->
+  <path class="w" stroke="#222" d="M180 230 C 230 230, 260 240, 297 240"/>
+  <!-- Pico GND (pin 3) -> left - rail -->
+  <path class="w" stroke="#222" d="M351 186 H297"/>
+  <!-- SDA / SCL -->
+  <path class="w" stroke="#2e7d32" d="M180 170 C 260 170, 280 150, 351 150"/>
+  <path class="w" stroke="#f57c00" d="M180 200 C 260 200, 280 168, 351 168"/>
+  <!-- Pico 3V3 (pin 36) -> right + rail -->
+  <path class="w" stroke="#d32f2f" d="M549 222 H585"/>
+  <!-- Pico AGND (pin 33) -> right - rail -->
+  <path class="w" stroke="#222" d="M549 276 H603"/>
+  <!-- right rails to moisture sensor -->
+  <path class="w" stroke="#d32f2f" d="M585 250 H660"/>
+  <path class="w" stroke="#222" d="M603 300 H660"/>
+  <!-- GP26 -> AOUT -->
+  <path class="w" stroke="#7b1fa2" d="M549 312 C 600 312, 620 350, 660 350"/>
+
+  <!-- wire end pegs -->
+  <g class="peg">
+    <circle cx="180" cy="170" r="5" fill="#2e7d32"/><circle cx="351" cy="150" r="5" fill="#2e7d32"/>
+    <circle cx="180" cy="200" r="5" fill="#f57c00"/><circle cx="351" cy="168" r="5" fill="#f57c00"/>
+    <circle cx="180" cy="230" r="5" fill="#222"/><circle cx="297" cy="240" r="5" fill="#222"/>
+    <circle cx="351" cy="186" r="5" fill="#222"/><circle cx="297" cy="186" r="5" fill="#222"/>
+    <circle cx="180" cy="260" r="5" fill="#d32f2f"/><circle cx="585" cy="582" r="5" fill="#d32f2f"/>
+    <circle cx="549" cy="222" r="5" fill="#d32f2f"/><circle cx="585" cy="222" r="5" fill="#d32f2f"/>
+    <circle cx="549" cy="276" r="5" fill="#222"/><circle cx="603" cy="276" r="5" fill="#222"/>
+    <circle cx="585" cy="250" r="5" fill="#d32f2f"/><circle cx="660" cy="250" r="5" fill="#d32f2f"/>
+    <circle cx="603" cy="300" r="5" fill="#222"/><circle cx="660" cy="300" r="5" fill="#222"/>
+    <circle cx="549" cy="312" r="5" fill="#7b1fa2"/><circle cx="660" cy="350" r="5" fill="#7b1fa2"/>
+    <circle cx="180" cy="290" r="4" fill="#bbb"/>
+  </g>
+
+  <!-- ============ LEGEND ============ -->
+  <rect x="30" y="662" width="840" height="124" rx="8" fill="#f6f6f6" stroke="#ccc"/>
+  <g font-size="12" fill="#222">
+    <line x1="48" y1="684" x2="78" y2="684" stroke="#2e7d32" stroke-width="4"/><text x="86" y="688">SDA: BH1750 SDA to hole a1 (Pico GP0, pin 1)</text>
+    <line x1="48" y1="706" x2="78" y2="706" stroke="#f57c00" stroke-width="4"/><text x="86" y="710">SCL: BH1750 SCL to hole a2 (Pico GP1, pin 2)</text>
+    <line x1="48" y1="728" x2="78" y2="728" stroke="#7b1fa2" stroke-width="4"/><text x="86" y="732">Analog: moisture AOUT to hole j10 (Pico GP26, pin 31)</text>
+    <line x1="470" y1="684" x2="500" y2="684" stroke="#d32f2f" stroke-width="4"/><text x="508" y="688">3V3(OUT) pin 36 (j5) to right + rail, then both VCC pins</text>
+    <line x1="470" y1="706" x2="500" y2="706" stroke="#222" stroke-width="4"/><text x="508" y="710">GND pin 3 (a3) to left - rail, then BH1750 GND</text>
+    <line x1="470" y1="728" x2="500" y2="728" stroke="#222" stroke-width="4"/><text x="508" y="732">AGND pin 33 (j8) to right - rail, then moisture GND</text>
+    <text x="48" y="758" fill="#555">Pico straddles the centre gap: left pins in column c, right pins in column h. Jumpers use the free holes (a, j) of the same rows.</text>
+    <text x="48" y="774" fill="#555">Module pin order may differ from the drawing - follow the printed pin labels. BH1750 ADDR left open = address 0x23.</text>
+  </g>
+<metadata><c2pa:manifest>AAAWgmp1bWIAAAAeanVtZGMycGEAEQAQgAAAqgA4m3EDYzJwYQAAABZcanVtYgAAAEdqdW1kYzJtYQARABCAAACqADibcQN1cm46YzJwYTo5YjI2ZjFjOC00ZTFlLTQ4MDQtYTY1My0xOGM0MTM5YjJmNTEAAAADl2p1bWIAAAApanVtZGMyYXMAEQAQgAAAqgA4m3EDYzJwYS5hc3NlcnRpb25zAAAAALxqdW1iAAAARGp1bWRjYm9yABEAEIAAAKoAOJtxE2MycGEuaW5ncmVkaWVudC52MwAAAAAYYzJzaApfKEFVPriuyuk389dLykcAAABwY2JvcqNpZGM6Zm9ybWF0bWltYWdlL3N2Zyt4bWxqaW5zdGFuY2VJRHgseG1wOmlpZDoyNDlmNTM3Ny1mOTM4LTRkOWItYTVjMy01MjNhOTJiZDE1OTBscmVsYXRpb25zaGlwaHBhcmVudE9mAAAB4mp1bWIAAABBanVtZGNib3IAEQAQgAAAqgA4m3ETYzJwYS5hY3Rpb25zLnYyAAAAABhjMnNobavAIq3klXSiqSs6/JoSKwAAAZljYm9yomdhY3Rpb25zgqJmYWN0aW9ua2MycGEub3BlbmVkanBhcmFtZXRlcnOha2luZ3JlZGllbnRzgaJjdXJseC1zZWxmI2p1bWJmPWMycGEuYXNzZXJ0aW9ucy9jMnBhLmluZ3JlZGllbnQudjNkaGFzaFggKMLcTN/EPr+8w9sMQ7ZmkzkpYlwfErl04QwhmE5vFlukZmFjdGlvbngdY29tLmFudGhyb3BpYy5jbGF1ZGUucHJvdmlkZWRqcGFyYW1ldGVyc6F4H2NvbS5hbnRocm9waWMub3JpZ2luLWNvbmZpZGVuY2VndW5rbm93bmtkZXNjcmlwdGlvbnhmQ2xhdWRlIHByb3ZpZGVkIHRoaXMgZmlsZSBhdCB0aGUgcmVxdWVzdCBvZiBhIHVzZXIgYW5kIG1heSBoYXZlIGNyZWF0ZWQgb3IgbW9kaWZpZWQgdGhlIGZpbGUgY29udGVudHMubXNvZnR3YXJlQWdlbnShZG5hbWVmQ2xhdWRlcmFsbEFjdGlvbnNJbmNsdWRlZPUAAADIanVtYgAAAEBqdW1kY2JvcgARABCAAACqADibcRNjMnBhLmhhc2guZGF0YQAAAAAYYzJzaHF85wwGbJrUFemZk4lKvAgAAACAY2JvcqVjYWxnZnNoYTI1NmNwYWRMAAAAAAAAAAAAAAAAZGhhc2hYIEI9BcaE7gYgeDql9a1spUwKxO0YOFPoOm+FruE4ZoLzZG5hbWVuanVtYmYgbWFuaWZlc3RqZXhjbHVzaW9uc4GiZXN0YXJ0GSndZmxlbmd0aBkeBAAAAj5qdW1iAAAAJ2p1bWRjMmNsABEAEIAAAKoAOJtxA2MycGEuY2xhaW0udjIAAAACD2Nib3KlY2FsZ2ZzaGEyNTZpc2lnbmF0dXJleE1zZWxmI2p1bWJmPS9jMnBhL3VybjpjMnBhOjliMjZmMWM4LTRlMWUtNDgwNC1hNjUzLTE4YzQxMzliMmY1MS9jMnBhLnNpZ25hdHVyZWppbnN0YW5jZUlEeCx4bXA6aWlkOmI1NWM1MmE4LWVhMGQtNGQ3YS1hZjEwLWIwOTllYTlmZjZhYXJjcmVhdGVkX2Fzc2VydGlvbnODomN1cmx4LXNlbGYjanVtYmY9YzJwYS5hc3NlcnRpb25zL2MycGEuaW5ncmVkaWVudC52M2RoYXNoWCAowtxM38Q+v7zD2wxDtmaTOSliXB8SuXThDCGYTm8WW6JjdXJseCpzZWxmI2p1bWJmPWMycGEuYXNzZXJ0aW9ucy9jMnBhLmFjdGlvbnMudjJkaGFzaFggUcJskZBl+mt8Ud2tn8CZ5X21m5dkT9RMULIGHjHiKCyiY3VybHgpc2VsZiNqdW1iZj1jMnBhLmFzc2VydGlvbnMvYzJwYS5oYXNoLmRhdGFkaGFzaFggHb/gO4H4XCPrl8B7fzPGxLioQ8DAO9T/BgcdfPodr6N0Y2xhaW1fZ2VuZXJhdG9yX2luZm+jZG5hbWVvQW50aHJvcGljIEZpbGVzZ3ZlcnNpb25lMS4wLjBrc3BlY1ZlcnNpb25lMi40LjAAABA4anVtYgAAAChqdW1kYzJjcwARABCAAACqADibcQNjMnBhLnNpZ25hdHVyZQAAABAIY2JvctKEWQISogEmGCFZAgowggIGMIIBjaADAgECAhRA5aAK7sI50L64g/oGQgU9Z1UTADAKBggqhkjOPQQDAzBJMRcwFQYDVQQKEw5BbnRocm9waWMsIFBCQzEuMCwGA1UEAxMlQW50aHJvcGljIENvbnRlbnQgQ3JlZGVudGlhbHMgUm9vdCBDQTAeFw0yNjA4MDcxODQzNTZaFw0yODA4MDYxOTQzNTZaMEQxFzAVBgNVBAoTDkFudGhyb3BpYywgUEJDMSkwJwYDVQQDEyBBbnRocm9waWMgQ2xhdWRlIENvbnRlbnQgU2lnbmluZzBZMBMGByqGSM49AgEGCCqGSM49AwEHA0IABJh6CmvLUBgFFNU0vUKlOVtE6djd17L5SuwX0LemFisBM3dkd/3cyjxFA3Qo5S46fX0/ihY0VZ7mfb9KF703t5OjWDBWMA4GA1UdDwEB/wQEAwIHgDAVBgNVHSUEDjAMBgorBgEEAYPoXgIBMAwGA1UdEwEB/wQCMAAwHwYDVR0jBBgwFoAUzlHiBIFOZFsj+OPEz5o+nMHXXMIwCgYIKoZIzj0EAwMDZwAwZAIwMXMdFJ4BetLLVY7ORuE9noqbbAZOZn/aArXyTwFAZfKrPzxF2vPoJNf1+UCdg1XGAjBwX1zd9WGqYkqmL5SFqw1QySjr1zJfpJM9+1rdDwSPLMOPOjKuiXjoU/pUUeG9RwmhY3BhZFkNngAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAPZYQLOTbtTVpBfI5XtuHP5ZAtJ+E/cFRKYV03SpeLmnPFlDgzWENcpzghr2fTFdzNI0GEiTjg06R95DXtVBP9a2zNA=</c2pa:manifest></metadata></svg>

@@ -43,39 +43,49 @@ flowchart LR
 |---|---|---|
 | Raspberry Pi Pico W | Leest sensoren, BLE-peripheral | — |
 | BH1750 lichtsensor | Lichtsterkte (lux) | I²C0: SDA = GP0, SCL = GP1, adres `0x23` |
-| _TODO_ bodemvochtsensor | Bodemvochtigheid (%) | _TODO (Roeland): pin_ |
+| Analoge bodemvochtsensor | Bodemvochtigheid (%) | AOUT → GP26 (ADC0), VCC → 3V3, GND → AGND |
 | Raspberry Pi 3B+ | BLE-client en LoRa-zender | — |
 | RFM95W (868 MHz) | LoRa-radio | SPI + CS = D5, IRQ = D6, RST = D4 |
 | TTN-gateway (lab) | Ontvangt LoRa en stuurt door naar TTN | — |
 
 **Figuur 1 — Bekabeling Pico + sensoren**
 
- `![Bekabeling Pico](diagrams/pico-breadboard.svg)`
+![Bekabeling Pico](diagrams/pico_breadboard.svg)
 
 **Figuur 2 — Bekabeling Raspberry Pi + RFM95W**
 
-> TODO (Roeland): `diagrams/pi-breadboard.svg` toevoegen, dan deze regel vervangen door
-> `![Bekabeling Pi](diagrams/pi-breadboard.svg)`
+> TODO (Roeland): `diagrams/pi_breadboard.svg` toevoegen en deze TODO vervangen door een
+> afbeeldingsregel, net zoals bij Figuur 1 (zonder backticks ervoor/erachter).
 
 ## 4. Software en implementatie
 
 ### 4.1 Pico W — sensoren uitlezen en BLE (MicroPython)
 
-De Pico leest elke 5 seconden de BH1750 uit (continuous high-resolution mode, `lux = raw / 1.2`)
-en zet de waarde in een BLE-characteristic met `read` en `notify` (bibliotheek `aioble`).
+De Pico leest elke 5 seconden beide sensoren uit en zet elke waarde als tekst in een eigen
+BLE-characteristic met `read` en `notify` (bibliotheek `aioble`).
+
+- **Licht:** BH1750 in continuous high-resolution mode, `lux = raw / 1.2`.
+- **Bodemvocht:** de ADC geeft een 16-bit waarde (`read_u16()`). Die wordt met twee
+  kalibratiewaarden omgezet naar procent en begrensd op 0–100 %:
+  `% = (DRY − raw) / (DRY − WET) × 100`, met `DRY = 50000` (sensor in de lucht) en `WET = 17100` (in water).
+  Hoe natter, hoe lager de spanning, vandaar `DRY − raw`.
 
 | | UUID |
 |---|---|
 | Service | `12345678-1234-5678-1234-56789abcdef0` |
 | Characteristic lux | `12345678-1234-5678-1234-56789abcdef1` |
+| Characteristic bodemvocht | `12345678-1234-5678-1234-56789abcdef2` |
 
 ```python
-lux = read_lux()
-lux_characteristic.write("{:.1f}".format(lux).encode(), send_update=True)
+def read_moisture():
+    raw = analog_sensor.read_u16()
+    percent = (DRY - raw) / (DRY - WET) * 100
+    return raw, max(0, min(100, percent))
+
+analog_characteristic.write("{:.1f}".format(moisture).encode(), send_update=True)
 ```
 
-> TODO (Roeland): bodemvochtsensor toevoegen (extra characteristic of beide waarden in één),
-> en kort uitleggen hoe die uitgelezen en omgezet wordt naar %.
+> TODO (Roeland): bevestigen dat DRY/WET echt gemeten zijn (de code zegt nog "replace with your measurements").
 
 ### 4.2 Smartphone — BLE uitlezen
 

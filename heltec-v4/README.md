@@ -76,4 +76,4 @@ Application `wn-lora`, end device `esp32-abp`: ABP, frequentieplan Europe 863-87
 | `code.py` (`PicoLux`) samen met de V4 | naam, UUID's en formaat passen; nog niet samen getest |
 | Via de gateway op school | nog niet getest |
 | ThingSpeak met echte metingen | nog niet getest |
-| De sensoren van Roeland (BH1750, bodemvocht) | nog niet getest |
+| De Pico en de sensoren van Roeland (BH1750, bodemvocht) | werken (getest door Roeland); samen met de V4 nog niet getest |

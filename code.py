@@ -1,4 +1,4 @@
-from machine import Pin, I2C
+from machine import Pin, I2C, ADC
 import bluetooth
 import aioble
 import asyncio
@@ -145,10 +145,12 @@ async def ble_task():
                 250000,
                 name="PicoLux",
                 services=[SERVICE_UUID]
-            ):
+            ) as connection:
                 print("Connected")
 
-                await asyncio.sleep(3600)
+                # wait until the client disconnects, then advertise again
+                await connection.disconnected(timeout_ms=None)
+                print("Disconnected")
 
         except Exception as e:
             print("BLE error:", e)

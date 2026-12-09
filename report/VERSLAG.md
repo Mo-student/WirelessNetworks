@@ -14,7 +14,7 @@
 We meten bodemvochtigheid en lichtsterkte met sensoren op een Raspberry Pi Pico W. De Pico stuurt
 de metingen via **Bluetooth Low Energy (BLE)** naar een smartphone en naar een **Heltec WiFi LoRa 32 V4**.
 Die brug stuurt ze via **LoRaWAN** naar **The Things Network (TTN)**, dat ze doorstuurt naar
-**ThingSpeak**. Een eigen webdashboard toont de metingen live.
+**ThingSpeak**. Een dashboard in **Grafana Cloud** toont de metingen live.
 
 ## 2. Architectuur
 
@@ -26,7 +26,7 @@ flowchart LR
     H -.->|LoRaWAN 868 MHz| GW[Gateway<br/>TTN, eu1]
     GW -->|internet| TTN[The Things Network<br/>payload decoder]
     TTN -->|webhook HTTP| TS[ThingSpeak]
-    TS -->|REST API| D[Webdashboard]
+    TS -->|REST API| D[Grafana Cloud<br/>dashboard]
 ```
 
 | Stap | Van → naar | Technologie | Wat gebeurt er |
@@ -36,7 +36,7 @@ flowchart LR
 | 3 | Heltec → gateway | LoRaWAN (ABP, EU868, SF7) | De brug verpakt de waarden in 8 bytes, om de 3 minuten |
 | 4 | Gateway → TTN | Internet | Gateway stuurt het pakket door naar TTN |
 | 5 | TTN → ThingSpeak | HTTP webhook | TTN decodeert de bytes en stuurt `field1`/`field2` door |
-| 6 | ThingSpeak → dashboard | REST API (JSON) | Het dashboard haalt elke 20 s de laatste metingen op |
+| 6 | ThingSpeak → Grafana | REST API (JSON) | Grafana haalt elke minuut de metingen op en toont ze |
 
 **Waarom een Heltec V4 in plaats van de Raspberry Pi + RFM95W uit de les?** Op de V4 zitten BLE en
 een LoRa-radio (SX1262) op hetzelfde bord: geen losse bedrading tussen Pi en radio, en het bord start
@@ -161,17 +161,19 @@ De namen `field1` en `field2` zijn bewust gekozen: de ThingSpeak-integratie van 
 een **Webhook → ThingSpeak** met het Channel ID en de Write API Key: elk gedecodeerd bericht komt
 automatisch in het kanaal en wordt bewaard.
 
-**Eigen webdashboard** (`dashboard/index.html`). Eén HTML-bestand zonder bibliotheken dat de
-ThingSpeak REST API leest (`/channels/3609682/feeds.json`) en elke 20 s ververst:
+**Grafana Cloud.** Het eigenlijke dashboard draait in Grafana Cloud. De plugin **Infinity** leest de
+ThingSpeak REST API (`/channels/3609682/feeds.json`); de Read API Key zit versleuteld in de instellingen
+van die databron (als query-parameter `api_key`), niet in het dashboard zelf. Het dashboard ververst
+elke minuut en staat als JSON in de repo ([`grafana/wn-lora-dashboard.json`](../grafana/wn-lora-dashboard.json)):
 
-- de laatste meting van bodemvocht en licht, met een label (droog/vochtig/nat, donker/binnen/zonlicht)
-  en min/gemiddelde/max over de gekozen periode;
-- grafieken over 1 uur, 24 uur, 7 dagen of alles, met de waarde bij het aanwijzen; als de brug
-  een tijd uit stond, wordt de lijn onderbroken;
-- de laatste 10 berichten in een tabel;
-- een status *Live* als de laatste meting minder dan 10 minuten oud is.
+| Rij | Panelen |
+|---|---|
+| Boven | Datapad (Pico → BLE → Heltec → LoRaWAN → TTN → ThingSpeak → Grafana) |
+| Kerncijfers | Meter bodemvocht (rood = droog, groen = goed, blauw = nat) · licht nu met trendlijn · tijd sinds het laatste LoRa-bericht · aantal ontvangen berichten |
+| Verloop | Grafiek bodemvocht met een rode zone onder 20 % · grafiek licht · telkens min/gemiddelde/max |
+| Onder | Tabel met de laatste 15 berichten, met balkjes per waarde |
 
-> TODO (Mo): screenshot van het dashboard met echte metingen → `images/dashboard.png`.
+> TODO (Mo): screenshot van het Grafana-dashboard met echte metingen → `images/grafana-dashboard.png`.
 
 ## 5. Testen
 
@@ -230,4 +232,4 @@ ThingSpeak REST API leest (`/channels/3609682/feeds.json`) en elke 20 s ververst
 - Lesslides *Wireless Networks — Lab: Lora* (Thomas More)
 - The Things Stack documentatie: <https://www.thethingsindustries.com/docs/>
 - ThingSpeak REST API: <https://www.mathworks.com/help/thingspeak/>
-- Code: deze repository (`code.py` voor de Pico, `heltec-v4/` voor de brug, `dashboard/` voor het dashboard)
+- Code: deze repository (`code.py` voor de Pico, `heltec-v4/` voor de brug, `grafana/` voor het dashboard)

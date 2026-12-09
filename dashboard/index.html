@@ -1,0 +1,453 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bodemvocht & licht · live dashboard</title>
+<style>
+  :root {
+    --bg: #f3f6f3;
+    --surface: #ffffff;
+    --ink: #14201a;
+    --muted: #56665c;
+    --line: #dbe4dd;
+    --moist: #12765a;
+    --moist-soft: #d4ede3;
+    --lux: #a65f00;
+    --lux-line: #d38a12;
+    --lux-soft: #f8e6c8;
+    --bad: #b3261e;
+    --radius: 14px;
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    color: var(--ink);
+    background: var(--bg);
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; }
+  main { max-width: 1160px; margin: 0 auto; padding: 32px 24px 48px; }
+
+  header { display: flex; flex-wrap: wrap; gap: 16px 24px; align-items: flex-end; justify-content: space-between; margin-bottom: 24px; }
+  h1 { font-size: 30px; line-height: 1.15; margin: 0 0 10px; letter-spacing: -0.015em; }
+  .chain { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 13px; color: var(--muted); margin: 0; padding: 0; list-style: none; }
+  .chain li { display: flex; align-items: center; gap: 6px; }
+  .chain li + li::before { content: "→"; color: var(--muted); }
+  .chain span { background: var(--surface); border: 1px solid var(--line); border-radius: 999px; padding: 3px 10px; color: var(--ink); white-space: nowrap; }
+
+  .status { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; font-size: 13px; color: var(--muted); }
+  .pill { display: inline-flex; align-items: center; gap: 8px; padding: 7px 14px; border-radius: 999px; background: var(--surface); border: 1px solid var(--line); font-size: 14px; font-weight: 600; color: var(--ink); }
+  .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--muted); }
+  .pill[data-state="live"] .dot { background: var(--moist); box-shadow: 0 0 0 4px rgba(18, 118, 90, .16); }
+  .pill[data-state="stale"] .dot { background: var(--lux-line); }
+  .pill[data-state="error"] .dot { background: var(--bad); }
+
+  .notice { display: none; margin: 0 0 20px; padding: 14px 16px; border-radius: 10px; background: #fdeceb; border: 1px solid #f3c4c0; color: #5c1712; font-size: 14px; line-height: 1.5; }
+  .notice.show { display: block; }
+  .notice code { background: rgba(0,0,0,.06); padding: 1px 5px; border-radius: 4px; }
+
+  .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+  .card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 20px 22px; min-width: 0; }
+  .card h2 { font-size: 14px; font-weight: 600; color: var(--muted); margin: 0 0 12px; display: flex; justify-content: space-between; gap: 12px; }
+  .card h2 small { font-weight: 500; }
+
+  .value { font-size: 60px; font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; letter-spacing: -0.02em; }
+  .value .unit { font-size: 22px; font-weight: 600; color: var(--muted); margin-left: 6px; letter-spacing: 0; }
+  .label { display: inline-block; margin-top: 10px; font-size: 13px; font-weight: 600; padding: 3px 10px; border-radius: 999px; }
+  .moist .label { background: var(--moist-soft); color: var(--moist); }
+  .lux .label { background: var(--lux-soft); color: var(--lux); }
+  .bar { position: relative; height: 10px; border-radius: 999px; overflow: hidden; margin: 18px 0 8px; }
+  .moist .bar { background: var(--moist-soft); }
+  .lux .bar { background: var(--lux-soft); }
+  .bar i { position: absolute; inset: 0 auto 0 0; width: 0; border-radius: 999px; transition: width .6s cubic-bezier(.2, .8, .2, 1); }
+  .moist .bar i { background: var(--moist); }
+  .lux .bar i { background: var(--lux-line); }
+  .scale { display: flex; justify-content: space-between; font-size: 11px; color: var(--muted); }
+  .stats { display: flex; flex-wrap: wrap; gap: 6px 22px; margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--line); font-size: 13px; color: var(--muted); }
+  .stats b { color: var(--ink); font-variant-numeric: tabular-nums; }
+
+  .toolbar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; margin: 28px 0 12px; }
+  .toolbar h2 { font-size: 18px; margin: 0; }
+  .ranges { display: inline-flex; background: var(--surface); border: 1px solid var(--line); border-radius: 999px; padding: 3px; }
+  .ranges button { font: inherit; font-size: 13px; font-weight: 600; border: 0; background: none; color: var(--muted); padding: 6px 14px; border-radius: 999px; cursor: pointer; }
+  .ranges button[aria-pressed="true"] { background: var(--ink); color: #fff; }
+  .ranges button:focus-visible { outline: 2px solid var(--moist); outline-offset: 2px; }
+
+  .chart { position: relative; height: 230px; }
+  .chart svg { display: block; width: 100%; height: 100%; overflow: visible; }
+  .chart text { font-size: 11px; fill: var(--muted); font-variant-numeric: tabular-nums; }
+  .chart .grid-line { stroke: var(--line); stroke-width: 1; }
+  .chart .empty { position: absolute; inset: 0; display: grid; place-items: center; font-size: 14px; color: var(--muted); }
+  .tip { position: absolute; pointer-events: none; background: var(--ink); color: #fff; font-size: 12px; line-height: 1.4; padding: 6px 9px; border-radius: 8px; white-space: nowrap; transform: translate(-50%, calc(-100% - 12px)); opacity: 0; transition: opacity .12s; }
+  .tip b { font-size: 14px; font-variant-numeric: tabular-nums; }
+
+  table { width: 100%; border-collapse: collapse; font-size: 14px; font-variant-numeric: tabular-nums; }
+  th, td { text-align: left; padding: 9px 10px; border-bottom: 1px solid var(--line); }
+  th { font-size: 12px; font-weight: 600; color: var(--muted); }
+  td.num, th.num { text-align: right; }
+  tr:last-child td { border-bottom: 0; }
+  .table-card { padding: 8px 12px; overflow-x: auto; }
+
+  footer { margin-top: 28px; font-size: 12px; color: var(--muted); display: flex; flex-wrap: wrap; gap: 8px 20px; }
+  footer a { color: inherit; }
+
+  @media (max-width: 760px) {
+    main { padding: 20px 16px 36px; }
+    h1 { font-size: 24px; }
+    .grid { grid-template-columns: minmax(0, 1fr); }
+    .status { align-items: flex-start; }
+    .value { font-size: 48px; }
+    .chart { height: 200px; }
+  }
+  @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <div>
+      <h1>Bodemvocht &amp; licht</h1>
+      <ol class="chain" aria-label="Datapad">
+        <li><span>Pico W + sensoren</span></li>
+        <li><span>BLE</span></li>
+        <li><span>Heltec V4</span></li>
+        <li><span>LoRaWAN</span></li>
+        <li><span>TTN</span></li>
+        <li><span>ThingSpeak</span></li>
+      </ol>
+    </div>
+    <div class="status">
+      <span class="pill" id="pill" data-state="loading"><span class="dot"></span><span id="pill-text">Laden…</span></span>
+      <span id="refresh">&nbsp;</span>
+    </div>
+  </header>
+
+  <p class="notice" id="notice" role="alert"></p>
+
+  <section class="grid" aria-label="Laatste meting">
+    <article class="card moist">
+      <h2>Bodemvocht <small id="moist-time">–</small></h2>
+      <div class="value"><span id="moist-value">–</span><span class="unit">%</span></div>
+      <span class="label" id="moist-label">geen data</span>
+      <div class="bar" role="meter" aria-label="Bodemvocht" aria-valuemin="0" aria-valuemax="100" id="moist-meter"><i id="moist-bar"></i></div>
+      <div class="scale"><span>droog 0%</span><span>50%</span><span>nat 100%</span></div>
+      <div class="stats" id="moist-stats"></div>
+    </article>
+    <article class="card lux">
+      <h2>Licht <small id="lux-time">–</small></h2>
+      <div class="value"><span id="lux-value">–</span><span class="unit">lux</span></div>
+      <span class="label" id="lux-label">geen data</span>
+      <div class="bar" role="meter" aria-label="Licht, logaritmische schaal" aria-valuemin="0" aria-valuemax="100000" id="lux-meter"><i id="lux-bar"></i></div>
+      <div class="scale"><span>1</span><span>100</span><span>10 000</span><span>100 000 lux</span></div>
+      <div class="stats" id="lux-stats"></div>
+    </article>
+  </section>
+
+  <div class="toolbar">
+    <h2>Verloop</h2>
+    <div class="ranges" role="group" aria-label="Periode" id="ranges">
+      <button type="button" data-range="1u">1 uur</button>
+      <button type="button" data-range="24u">24 uur</button>
+      <button type="button" data-range="7d">7 dagen</button>
+      <button type="button" data-range="alles">Alles</button>
+    </div>
+  </div>
+
+  <section class="grid" aria-label="Grafieken">
+    <article class="card"><h2>Bodemvocht (%)</h2><div class="chart" id="moist-chart"></div></article>
+    <article class="card"><h2>Licht (lux)</h2><div class="chart" id="lux-chart"></div></article>
+  </section>
+
+  <div class="toolbar"><h2>Laatste berichten</h2></div>
+  <section class="card table-card">
+    <table>
+      <thead><tr><th>Tijd</th><th class="num">Bodemvocht</th><th class="num">Licht</th><th class="num">Bericht #</th></tr></thead>
+      <tbody id="rows"><tr><td colspan="4">Laden…</td></tr></tbody>
+    </table>
+  </section>
+
+  <footer>
+    <span id="source">Bron: ThingSpeak</span>
+    <span>Ververst elke 20 s</span>
+    <span>Wireless Networks · Thomas More</span>
+  </footer>
+</main>
+
+<script>
+(() => {
+  const params = new URLSearchParams(location.search);
+  const CHANNEL = params.get("channel") || "3609682";
+  const KEY = params.get("key") || "";
+  const REFRESH_S = 20;
+  const LIVE_MIN = 10; // laatste meting jonger dan dit = "live" (de V4 zendt om de 3 min)
+  const RANGES = {
+    "1u": { minutes: 60 },
+    "24u": { days: 1 },
+    "7d": { days: 7 },
+    "alles": {},
+  };
+  let range = RANGES[params.get("range")] ? params.get("range") : "24u";
+  let lastData = null;
+  let countdown = REFRESH_S;
+
+  const $ = (id) => document.getElementById(id);
+  const fmtTime = new Intl.DateTimeFormat("nl-BE", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+  const fmtDay = new Intl.DateTimeFormat("nl-BE", { day: "numeric", month: "short" });
+  const fmtFull = new Intl.DateTimeFormat("nl-BE", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", second: "2-digit" });
+  const nf1 = new Intl.NumberFormat("nl-BE", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+  const nf0 = new Intl.NumberFormat("nl-BE", { maximumFractionDigits: 0 });
+
+  const num = (v) => (v === null || v === undefined || v === "" ? null : Number.isFinite(+v) ? +v : null);
+
+  function ago(date) {
+    const s = Math.round((Date.now() - date.getTime()) / 1000);
+    if (s < 60) return "net nu";
+    const m = Math.round(s / 60);
+    if (m < 60) return m + " min geleden";
+    const h = Math.round(m / 60);
+    if (h < 48) return h + " u geleden";
+    return Math.round(h / 24) + " dagen geleden";
+  }
+
+  const moistLabel = (v) => (v < 20 ? "droog" : v < 40 ? "licht vochtig" : v < 70 ? "vochtig" : "nat");
+  const luxLabel = (v) => (v < 10 ? "donker" : v < 200 ? "schemer / binnen" : v < 1000 ? "binnen, verlicht" : v < 10000 ? "daglicht, bewolkt" : "zonlicht");
+
+  async function getJson(query) {
+    const q = new URLSearchParams(query);
+    if (KEY) q.set("api_key", KEY);
+    const url = "https://api.thingspeak.com/channels/" + encodeURIComponent(CHANNEL) + "/feeds.json?" + q;
+    const res = await fetch(url, { cache: "no-store" });
+    const text = (await res.text()).trim();
+    if (text === "-1" || res.status === 400 || res.status === 401) throw Object.assign(new Error("private"), { kind: "private" });
+    if (!res.ok) throw new Error("HTTP " + res.status);
+    return JSON.parse(text);
+  }
+
+  function toPoints(feeds, field) {
+    const out = [];
+    for (const f of feeds) {
+      const v = num(f[field]);
+      if (v !== null) out.push({ t: new Date(f.created_at), v, id: f.entry_id });
+    }
+    return out;
+  }
+
+  function niceTicks(min, max, count) {
+    if (min === max) { min -= 1; max += 1; }
+    const span = max - min;
+    const step0 = span / count;
+    const mag = Math.pow(10, Math.floor(Math.log10(step0)));
+    const step = [1, 2, 2.5, 5, 10].map((m) => m * mag).find((s) => span / s <= count) || 10 * mag;
+    const lo = Math.floor(min / step) * step;
+    const hi = Math.ceil(max / step) * step;
+    const ticks = [];
+    for (let v = lo; v <= hi + step / 2; v += step) ticks.push(+v.toFixed(10));
+    return { lo, hi, ticks };
+  }
+
+  const SVG = "http://www.w3.org/2000/svg";
+  function el(name, attrs, parent) {
+    const n = document.createElementNS(SVG, name);
+    for (const k in attrs) n.setAttribute(k, attrs[k]);
+    if (parent) parent.appendChild(n);
+    return n;
+  }
+
+  function drawChart(box, points, opts) {
+    box.textContent = "";
+    if (!points.length) {
+      const e = document.createElement("div");
+      e.className = "empty";
+      e.textContent = "Geen metingen in deze periode";
+      box.appendChild(e);
+      return;
+    }
+    const W = box.clientWidth, H = box.clientHeight;
+    const P = { l: 46, r: 12, t: 12, b: 26 };
+    const vals = points.map((p) => p.v);
+    let vmin = Math.min(...vals), vmax = Math.max(...vals);
+    if (opts.clamp) { vmin = Math.max(opts.clamp[0], vmin - 5); vmax = Math.min(opts.clamp[1], vmax + 5); }
+    const { lo, hi, ticks } = niceTicks(Math.min(vmin, opts.floor ?? vmin), vmax, 4);
+    const t0 = points[0].t.getTime();
+    const t1 = Math.max(points[points.length - 1].t.getTime(), t0 + 60000);
+    const x = (t) => P.l + ((t - t0) / (t1 - t0)) * (W - P.l - P.r);
+    const y = (v) => P.t + (1 - (v - lo) / (hi - lo || 1)) * (H - P.t - P.b);
+
+    const svg = el("svg", { viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": opts.aria });
+    for (const tv of ticks) {
+      el("line", { x1: P.l, x2: W - P.r, y1: y(tv), y2: y(tv), class: "grid-line" }, svg);
+      const lbl = el("text", { x: P.l - 8, y: y(tv) + 4, "text-anchor": "end" }, svg);
+      lbl.textContent = opts.fmt(tv);
+    }
+    const spanMs = t1 - t0;
+    const xticks = 4;
+    for (let i = 0; i <= xticks; i++) {
+      const t = t0 + (spanMs * i) / xticks;
+      const lbl = el("text", { x: x(t), y: H - 6, "text-anchor": i === 0 ? "start" : i === xticks ? "end" : "middle" }, svg);
+      const d = new Date(t);
+      lbl.textContent = spanMs > 36 * 3600e3 ? fmtDay.format(d) : fmtTime.format(d).slice(0, 5);
+    }
+
+    // breek de lijn bij grote gaten (de brug stond uit)
+    const gaps = [];
+    for (let i = 1; i < points.length; i++) gaps.push(points[i].t - points[i - 1].t);
+    const sorted = gaps.slice().sort((a, b) => a - b);
+    const median = sorted.length ? sorted[Math.floor(sorted.length / 2)] : 0;
+    const gapLimit = Math.max(median * 4, 15 * 60e3);
+    let line = "", area = "", segStart = null;
+    const base = y(lo);
+    points.forEach((p, i) => {
+      const px = x(p.t.getTime()), py = y(p.v);
+      const brk = i === 0 || p.t - points[i - 1].t > gapLimit;
+      if (brk) {
+        if (segStart !== null) area += `L${x(points[i - 1].t.getTime())},${base}L${segStart},${base}Z`;
+        line += `M${px},${py}`; area += `M${px},${base}L${px},${py}`; segStart = px;
+      } else { line += `L${px},${py}`; area += `L${px},${py}`; }
+    });
+    area += `L${x(points[points.length - 1].t.getTime())},${base}L${segStart},${base}Z`;
+    el("path", { d: area, fill: opts.soft, opacity: 0.55 }, svg);
+    el("path", { d: line, fill: "none", stroke: opts.color, "stroke-width": 2.2, "stroke-linejoin": "round", "stroke-linecap": "round" }, svg);
+    if (points.length <= 60) for (const p of points) el("circle", { cx: x(p.t.getTime()), cy: y(p.v), r: 3, fill: opts.color }, svg);
+
+    const cross = el("line", { y1: P.t, y2: H - P.b, stroke: opts.color, "stroke-width": 1, "stroke-dasharray": "3 3", opacity: 0 }, svg);
+    const mark = el("circle", { r: 5, fill: "#fff", stroke: opts.color, "stroke-width": 2.5, opacity: 0 }, svg);
+    box.appendChild(svg);
+    const tip = document.createElement("div");
+    tip.className = "tip";
+    box.appendChild(tip);
+
+    const move = (clientX) => {
+      const r = svg.getBoundingClientRect();
+      const mx = ((clientX - r.left) / r.width) * W;
+      let best = points[0], bd = Infinity;
+      for (const p of points) { const d = Math.abs(x(p.t.getTime()) - mx); if (d < bd) { bd = d; best = p; } }
+      const px = x(best.t.getTime()), py = y(best.v);
+      cross.setAttribute("x1", px); cross.setAttribute("x2", px); cross.setAttribute("opacity", 0.6);
+      mark.setAttribute("cx", px); mark.setAttribute("cy", py); mark.setAttribute("opacity", 1);
+      tip.innerHTML = "";
+      const b = document.createElement("b"); b.textContent = opts.fmt(best.v) + " " + opts.unit;
+      tip.append(b, document.createElement("br"), fmtFull.format(best.t));
+      tip.style.left = Math.min(Math.max(px / W * r.width, 60), r.width - 60) + "px";
+      tip.style.top = (py / H * r.height) + "px";
+      tip.style.opacity = 1;
+    };
+    const leave = () => { cross.setAttribute("opacity", 0); mark.setAttribute("opacity", 0); tip.style.opacity = 0; };
+    svg.addEventListener("pointermove", (e) => move(e.clientX));
+    svg.addEventListener("pointerleave", leave);
+  }
+
+  function stats(points, fmt, unit) {
+    if (!points.length) return "";
+    const v = points.map((p) => p.v);
+    const avg = v.reduce((a, b) => a + b, 0) / v.length;
+    return `<span>min <b>${fmt(Math.min(...v))}</b> ${unit}</span><span>gem. <b>${fmt(avg)}</b> ${unit}</span><span>max <b>${fmt(Math.max(...v))}</b> ${unit}</span><span><b>${v.length}</b> metingen</span>`;
+  }
+
+  function setStatus(state, text) {
+    $("pill").dataset.state = state;
+    $("pill-text").textContent = text;
+  }
+
+  function render() {
+    if (!lastData) return;
+    const { latest, history } = lastData;
+    const feeds = history.feeds || [];
+    const m = toPoints(feeds, "field1");
+    const l = toPoints(feeds, "field2");
+
+    const lastFeed = (latest.feeds || []).slice(-1)[0];
+    const lm = lastFeed ? num(lastFeed.field1) : null;
+    const ll = lastFeed ? num(lastFeed.field2) : null;
+    const when = lastFeed ? new Date(lastFeed.created_at) : null;
+
+    $("moist-value").textContent = lm === null ? "–" : nf1.format(lm);
+    $("moist-label").textContent = lm === null ? "geen data" : moistLabel(lm);
+    $("moist-bar").style.width = lm === null ? "0" : Math.max(0, Math.min(100, lm)) + "%";
+    if (lm !== null) $("moist-meter").setAttribute("aria-valuenow", lm);
+    $("lux-value").textContent = ll === null ? "–" : nf0.format(ll);
+    $("lux-label").textContent = ll === null ? "geen data" : luxLabel(ll);
+    $("lux-bar").style.width = ll === null ? "0" : Math.min(100, (Math.log10(ll + 1) / 5) * 100) + "%";
+    if (ll !== null) $("lux-meter").setAttribute("aria-valuenow", ll);
+    const t = when ? ago(when) : "–";
+    $("moist-time").textContent = t;
+    $("lux-time").textContent = t;
+    $("moist-stats").innerHTML = stats(m, (v) => nf1.format(v), "%");
+    $("lux-stats").innerHTML = stats(l, (v) => nf0.format(v), "lux");
+
+    if (!when) setStatus("stale", "Nog geen metingen");
+    else if (Date.now() - when < LIVE_MIN * 60e3) setStatus("live", "Live · " + ago(when));
+    else setStatus("stale", "Stil sinds " + fmtFull.format(when));
+
+    drawChart($("moist-chart"), m, { color: "#12765a", soft: "#d4ede3", unit: "%", fmt: (v) => nf1.format(v).replace(/,0$/, ""), clamp: [0, 100], aria: "Grafiek bodemvocht" });
+    drawChart($("lux-chart"), l, { color: "#d38a12", soft: "#f8e6c8", unit: "lux", fmt: (v) => nf0.format(v), floor: 0, aria: "Grafiek licht" });
+
+    const rows = $("rows");
+    rows.textContent = "";
+    const recent = (latest.feeds || []).slice().reverse();
+    if (!recent.length) rows.innerHTML = '<tr><td colspan="4">Nog geen berichten</td></tr>';
+    for (const f of recent) {
+      const tr = document.createElement("tr");
+      const cells = [
+        fmtFull.format(new Date(f.created_at)),
+        num(f.field1) === null ? "–" : nf1.format(num(f.field1)) + " %",
+        num(f.field2) === null ? "–" : nf0.format(num(f.field2)) + " lux",
+        "#" + f.entry_id,
+      ];
+      cells.forEach((c, i) => { const td = document.createElement("td"); td.textContent = c; if (i) td.className = "num"; tr.appendChild(td); });
+      rows.appendChild(tr);
+    }
+    const name = history.channel && history.channel.name;
+    $("source").innerHTML = "";
+    $("source").append("Bron: ThingSpeak-kanaal ");
+    const a = document.createElement("a");
+    a.href = "https://thingspeak.mathworks.com/channels/" + encodeURIComponent(CHANNEL);
+    a.textContent = CHANNEL + (name ? " · " + name : "");
+    a.target = "_blank"; a.rel = "noopener";
+    $("source").appendChild(a);
+  }
+
+  async function refresh() {
+    countdown = REFRESH_S;
+    try {
+      const [latest, history] = await Promise.all([
+        getJson({ results: 10 }),
+        getJson({ results: 8000, ...RANGES[range] }),
+      ]);
+      lastData = { latest, history };
+      $("notice").classList.remove("show");
+      render();
+    } catch (err) {
+      const n = $("notice");
+      n.classList.add("show");
+      if (err.kind === "private") {
+        n.innerHTML = "Het ThingSpeak-kanaal <code></code> is privé. Zet het publiek (ThingSpeak → kanaal → <b>Sharing</b> → <i>Share channel view with everyone</i>) of open deze pagina met <code>?key=JOUW_READ_API_KEY</code>.";
+        n.querySelector("code").textContent = CHANNEL;
+        setStatus("error", "Kanaal privé");
+      } else {
+        n.textContent = "ThingSpeak is niet bereikbaar (" + err.message + "). Nieuwe poging over " + REFRESH_S + " s.";
+        setStatus("error", "Geen verbinding");
+      }
+    }
+  }
+
+  for (const b of $("ranges").querySelectorAll("button")) {
+    b.setAttribute("aria-pressed", b.dataset.range === range);
+    b.addEventListener("click", () => {
+      range = b.dataset.range;
+      for (const o of $("ranges").querySelectorAll("button")) o.setAttribute("aria-pressed", o === b);
+      const u = new URL(location.href); u.searchParams.set("range", range); history.replaceState(null, "", u);
+      refresh();
+    });
+  }
+
+  setInterval(() => {
+    countdown -= 1;
+    $("refresh").textContent = "Volgende update over " + Math.max(countdown, 0) + " s";
+    if (countdown <= 0) refresh();
+  }, 1000);
+  let rt;
+  addEventListener("resize", () => { clearTimeout(rt); rt = setTimeout(render, 150); });
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) refresh(); });
+  refresh();
+})();
+</script>
+</body>
+</html>

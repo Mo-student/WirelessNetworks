@@ -13,16 +13,9 @@ dashboard in **Grafana Cloud** toont ze live.
 
 ## 2. Ontwerp
 
-```mermaid
-flowchart LR
-    S[BH1750 + bodemvocht] -->|I²C / ADC| P[Pico W]
-    P -->|BLE| PH[Smartphone]
-    P -->|BLE| H[Heltec V4]
-    H -.->|LoRaWAN 868 MHz| GW[Gateway]
-    GW --> TTN[TTN]
-    TTN -->|webhook| TS[ThingSpeak]
-    TS -->|REST API| G[Grafana]
-```
+![Architectuur](diagrams/architectuur.svg)
+
+*Figuur 1 — Datapad van de sensoren tot het dashboard.*
 
 | Stap | Technologie | Wat gebeurt er |
 |---|---|---|
@@ -50,7 +43,7 @@ geregistreerd in TTN.
 
 ![Bekabeling Pico](diagrams/pico_breadboard.svg)
 
-*Figuur 1 — Bekabeling van de Pico met de twee sensoren.*
+*Figuur 2 — Bekabeling van de Pico met de twee sensoren.*
 
 ## 4. Implementatie
 
@@ -98,7 +91,7 @@ Publieke link: <https://scarletcougar2036.grafana.net/public-dashboards/14bb5b8b
 
 ![TTN Live data](images/ttn-live-data.png)
 
-*Figuur 2 — TTN Live data: eerst faalt de webhook (geen decoder), daarna komen de waarden gedecodeerd binnen.*
+*Figuur 3 — TTN Live data: eerst faalt de webhook (geen decoder), daarna komen de waarden gedecodeerd binnen.*
 
 > TODO (allen): test op school met de volledige keten. Screenshot van een echt pakket in TTN
 > (met RSSI/SNR). Wis vooraf de testdata in ThingSpeak (Channel Settings → Clear Channel).

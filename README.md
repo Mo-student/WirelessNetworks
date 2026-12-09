@@ -13,4 +13,4 @@ No login needed.
 | `code.py` | Pico W: reads the sensors, sends them over BLE |
 | `heltec-v4/` | Heltec V4: BLE to LoRaWAN bridge |
 | `grafana/` | The dashboard |
-| `report/` | The report (`VERSLAG.md`) |
+| `report/` | The report: **[VERSLAG.pdf](report/VERSLAG.pdf)** |

@@ -353,7 +353,9 @@
     const m = toPoints(feeds, "field1");
     const l = toPoints(feeds, "field2");
 
-    const lastFeed = (latest.feeds || []).slice(-1)[0];
+    // alleen berichten met bodemvocht of licht tellen (berichten met enkel field3/4 hebben hier lege velden)
+    const useful = (latest.feeds || []).filter((f) => num(f.field1) !== null || num(f.field2) !== null);
+    const lastFeed = useful.slice(-1)[0];
     const lm = lastFeed ? num(lastFeed.field1) : null;
     const ll = lastFeed ? num(lastFeed.field2) : null;
     const when = lastFeed ? new Date(lastFeed.created_at) : null;
@@ -381,7 +383,7 @@
 
     const rows = $("rows");
     rows.textContent = "";
-    const recent = (latest.feeds || []).slice().reverse();
+    const recent = useful.slice(-10).reverse();
     if (!recent.length) rows.innerHTML = '<tr><td colspan="4">Nog geen berichten</td></tr>';
     for (const f of recent) {
       const tr = document.createElement("tr");
@@ -408,7 +410,7 @@
     countdown = REFRESH_S;
     try {
       const [latest, history] = await Promise.all([
-        getJson({ results: 10 }),
+        getJson({ results: 200 }),
         getJson({ results: 8000, ...RANGES[range] }),
       ]);
       lastData = { latest, history };

@@ -173,6 +173,9 @@ elke minuut en staat als JSON in de repo ([`grafana/wn-lora-dashboard.json`](../
 | Verloop | Grafiek bodemvocht met een rode zone onder 20 % · grafiek licht · telkens min/gemiddelde/max |
 | Onder | Tabel met de laatste 15 berichten, met balkjes per waarde |
 
+**Publieke link (alleen lezen, geen account nodig):**
+<https://scarletcougar2036.grafana.net/public-dashboards/14bb5b8bacdd4c33ab8bd8b1069b03fa>
+
 > TODO (Mo): screenshot van het Grafana-dashboard met echte metingen → `images/grafana-dashboard.png`.
 
 ## 5. Testen

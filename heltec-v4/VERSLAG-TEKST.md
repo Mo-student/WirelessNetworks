@@ -1,0 +1,243 @@
+# Voor Mo: het deel Heltec V4 in het verslag (versie 2)
+
+Wat verandert in `report/VERSLAG.pdf` nu de Heltec met OTAA werkt, een bericht van 4 bytes stuurt en de zendlimieten zelf bewaakt. Per hoofdstuk staat erbij waar het komt. Alles onder **Tekst** kan zo in het verslag; de rest is uitleg voor jou.
+
+De hoofdstuknummers zijn die van de pdf in de repo (commit 5eaea3a). Aan jouw dashboard verandert niets: de berichten komen nog altijd als `field1` (bodemvocht) en `field2` (licht) in ThingSpeak-kanaal 3609682.
+
+Deze tekst beschrijft versie 2 van de code. Die staat sinds 2026-12-13 op de Heltec.
+
+## Zo verwerk je het
+
+1. Vervang of voeg toe wat onder elke kop **Tekst** staat, op de plaats die bij **Waar** staat.
+2. **Bijlage C is het belangrijkste stuk**: de docent zei dat de limiet op wat je mag zenden (hoeveel bytes, hoe vaak) goed uitgelegd en bewezen moet zijn. Neem de berekening, de twee tabellen en het blok "Bewijs" volledig over. Kort ze niet in tot één zin.
+3. Het verslag mag 2 tot 4 bladzijden zijn. De hoofdtekst blijft kort (hoofdstuk 4 en 6 verwijzen naar Bijlage C); de bijlagen tellen niet mee in wat jij al deed.
+4. Twee schermafbeeldingen komen er op 18/12 nog bij, zie "Figuren" bij hoofdstuk 5 en bij Bijlage C. Laat daar tot dan een TODO staan.
+5. De sleutels van TTN staan nergens in deze tekst en horen nergens in het verslag.
+
+Stand van de tests: 2026-12-13. Nog te doen op school (18/12): de hele keten via de gateway van school, met de Pico en de sensoren van Roeland, en een schermafbeelding daarvan.
+
+---
+
+## 2. Ontwerp: één rij in de tabel vervangen
+
+**Waar:** de rij "Heltec → TTN".
+
+**Tekst:**
+
+| Stap | Technologie | Wat gebeurt er |
+|---|---|---|
+| Heltec → TTN | LoRaWAN (OTAA, EU868, SF7) | Heltec meldt zich aan met een join en stuurt daarna om de 3 min een bericht van 4 bytes via de gateway |
+
+---
+
+## 4. Implementatie: twee alinea's vervangen
+
+**Waar:** de alinea's "Heltec V4 (BLE → LoRaWAN)" en "The Things Network". De zin "OTAA was niet haalbaar ..." vervalt.
+
+**Tekst:**
+
+**Heltec V4 (BLE → LoRaWAN).** De V4 zoekt de Pico op naam (GAP), verbindt en leest de twee kenmerken (GATT). Om de 3 minuten verpakt hij de waarden in 4 bytes: bodemvocht ×100 en lux als geheel getal. Voor elk bericht kijkt de code na of het mag: niet meer bytes dan de spreading factor toelaat, en niet vaker dan de Europese duty cycle (1 %) en de Fair Use Policy van TTN (30 s zendtijd per dag) toelaten. Een bericht dat te groot is of te vroeg komt, wordt geweigerd. Na elk bericht luistert de V4 twee keer kort naar het netwerk (klasse A). De berekening staat in Bijlage C, het bericht in Bijlage B.
+
+**The Things Network.** Applicatie `wn-lora`, end device `heltec-v4-otaa`, activatie **OTAA**. Bij OTAA staat alleen de AppKey op het toestel. De V4 stuurt een join request, TTN antwoordt met een join accept, en beide leiden daaruit de sessiesleutels af; bij ABP staan die sleutels vast in de code. De V4 bewaart de sessie, zodat een herstart geen nieuwe join kost. De join en de rest van LoRaWAN zijn in MicroPython geschreven, zonder LoRaWAN-bibliotheek. Een JavaScript-decoder zet de bytes om naar `field1` (bodemvocht) en `field2` (licht). Instellingen: Bijlage A.
+
+---
+
+## 5. Testen: rijen toevoegen
+
+**Waar:** in de tabel, na "ThingSpeak → Grafana". De rij "Volledige keten met de gateway op school" blijft TODO tot 18/12.
+
+**Tekst:**
+
+| Test | Resultaat |
+|---|---|
+| 60 tests op de laptop: limieten, versleuteling en handtekening (MIC) tegen een onafhankelijke bibliotheek, join, downlinks | ✅ 60 geslaagd |
+| Testscript op de Heltec: radio, BLE, limieten (14 controles) | ✅ |
+| OTAA-join bij TTN | ✅ drie keer, telkens bij de eerste poging |
+| Metingen via OTAA in TTN en in het dashboard (test-Pico, waarden 0) | ✅ |
+| TTN vraagt de status van het toestel; de Heltec antwoordt met het volgende bericht en TTN stuurt daarna niets meer terug | ✅ |
+| Duurtest: 90 minuten zenden om de 3 min, de Pico 5 minuten weg | ✅ 28 berichten, 0 fouten, zelf opnieuw verbonden |
+
+Zoals de rij "Heltec → testgateway → TTN" die er al staat: de tests thuis liepen via een eigen testgateway met één kanaal (868,1 MHz, SF7).
+
+**Figuur (nog te maken op 18/12):** schermafbeelding van TTN Live data van `heltec-v4-otaa` met de join ("Accept join-request", "Forward join-accept message") en een bericht met de echte waarden van de sensoren.
+
+---
+
+## 6. Problemen en oplossingen: rijen vervangen en toevoegen
+
+**Waar:** de rij "TTN fair use (30 s zendtijd/dag)" vervangen door de eerste rij hieronder; de andere rijen toevoegen. De rij "Pakketten genegeerd na herstart" (frame counter bij ABP) geldt niet meer voor OTAA: de teller wordt bewaard en een nieuwe join begint een nieuwe sessie.
+
+**Tekst:**
+
+| Probleem | Oorzaak | Oplossing |
+|---|---|---|
+| Hoe vaak mag je zenden? | Twee regels: 1 % duty cycle (ETSI) en 30 s zendtijd per dag (TTN) | De code rekent de zendtijd uit en weigert een korter interval dan mag. Voor 4 bytes op SF7 is dat 148 s; wij zenden om de 180 s (Bijlage C) |
+| TTN stuurde na elk bericht een downlink | TTN vraagt de status van het toestel en herhaalt de vraag tot er een antwoord komt; TTN laat maar 10 downlinks per dag toe | De Heltec luistert na elk bericht en beantwoordt de vraag met het volgende bericht. Daarna bleef TTN stil |
+| Een join-nummer (DevNonce) mag maar één keer dienen | TTN weigert een join met een nummer dat het al zag, ook na een herstart van het toestel | Het nummer gaat telkens 1 omhoog en wordt op het bord bewaard |
+| Een herstart mag geen nieuwe join kosten | Zonder bewaarde sessie moet het toestel zich na elke herstart opnieuw aanmelden | De sessie (adres, sleutels, tellers) wordt op het bord bewaard; getest met een herstart |
+
+---
+
+## 7. Besluit: zinnen voor ons deel
+
+**Waar:** in het besluit, in de plaats van "OTAA in C" bij wat we anders zouden doen.
+
+**Tekst:**
+
+De Heltec V4 meldt zich met OTAA aan bij The Things Network en stuurt de metingen door, in MicroPython en zonder LoRaWAN-bibliotheek. De opgave vermoedde dat OTAA een bord in C vraagt; het lukte in MicroPython, door de join zelf te schrijven. De code bewaakt zelf de limieten: het aantal bytes per spreading factor, de duty cycle van 1 % en de 30 s zendtijd per dag van TTN. Wat we niet deden: adaptive data rate. De spreading factor staat vast op SF7; bij een zwak signaal moet je hem met de hand verhogen, en dan rekent de code het langere interval zelf uit.
+
+---
+
+## Bijlage A: The Things Network, rijen vervangen
+
+**Tekst:**
+
+| Instelling | Waarde |
+|---|---|
+| End devices | `heltec-v4-otaa` (Heltec V4, OTAA), `esp32-abp` (vorige versie, ABP), `pi-abp` (reserve: Pi + RFM95W) |
+| Activatie / versie | OTAA, LoRaWAN 1.0.3, RP001 1.0.3 rev A |
+| Frequentieplan | Europe 863-870 MHz (SF9 for RX2) |
+| JoinEUI | 0000000000000000 |
+| Integratie | Webhook → ThingSpeak, kanaal 3609682 |
+
+De decoder in de bijlage mag blijven: hij leest ook een bericht van 4 bytes. De rij "Frame counters: Resets frame counters aan" geldt alleen voor `esp32-abp`.
+
+---
+
+## Bijlage B: het LoRa-bericht, vervangen
+
+**Tekst:**
+
+**Bijlage B. LoRa-bericht van de Heltec (4 bytes, big-endian)**
+
+| Bytes | Waarde | Codering | Veld |
+|---|---|---|---|
+| 0–1 | Bodemvocht (%) | × 100, uint16 | `field1` |
+| 2–3 | Licht (lux) | geheel getal, uint16 | `field2` |
+
+Een ontbrekende waarde wordt `0xFFFF`; de decoder slaat ze over. Minder bytes is minder zendtijd: daarom zijn de twee reservevelden van de vorige versie weg.
+
+```python
+struct.pack(">HH",                                                  # > = big-endian, H = 2 bytes zonder teken
+    GEEN_WAARDE if vocht is None else _begrens(vocht * 100, 0, 10000),
+    GEEN_WAARDE if lux is None else _begrens(lux, 0, 65534))
+```
+
+---
+
+## Bijlage C: limieten (nieuw)
+
+**Tekst:**
+
+**Bijlage C. Wat mag je zenden, en hoe vaak**
+
+**Hoeveel bytes.** Hoe hoger de spreading factor, hoe langer één byte in de lucht is, en hoe minder bytes een bericht mag bevatten. De code weigert een bericht dat groter is dan deze tabel (LoRaWAN Regional Parameters RP002-1.0.4, EU868). De cursus noemt één getal voor LoRaWAN, 57 bytes (Module 4); de officiële tabel geeft een getal per spreading factor.
+
+| Spreading factor | SF7 | SF8 | SF9 | SF10 | SF11 | SF12 |
+|---|---|---|---|---|---|---|
+| Hoogste payload (bytes) | 222 | 222 | 115 | 51 | 51 | 51 |
+
+**Hoe lang is één bericht in de lucht.** Rond onze 4 bytes zet LoRaWAN 13 bytes (adres, teller, poort, handtekening): 17 bytes in de lucht. Met de formules uit Module 4, voor SF7 en 125 kHz:
+
+- symboolduur: Ts = 2^SF / BW = 128 / 125 000 = 1,024 ms
+- preambule: (8 + 4,25) × 1,024 = 12,544 ms
+- payload: 38 symbolen × 1,024 = 38,912 ms
+- zendtijd (time on air): 12,544 + 38,912 = **51,456 ms**
+
+**Hoe vaak.** Twee regels, de strengste telt:
+
+- ETSI, 1 % duty cycle in 868,0–868,6 MHz: interval ≥ zendtijd / 0,01 = 5,1 s.
+- TTN Fair Use Policy, 30 s zendtijd per dag: 30 s / 51,456 ms = 583 berichten per dag, dus interval ≥ 86 400 / 583 = **148 s**.
+
+Wij zenden om de 180 s: 480 berichten per dag, samen 24,7 s zendtijd. De code weigert een interval dat korter is dan mag.
+
+| SF | Zendtijd (4 bytes) | ETSI 1 % | TTN 30 s per dag | Kortste interval |
+|---|---|---|---|---|
+| 7 | 51,5 ms | 5,1 s | 148 s | 148 s |
+| 8 | 92,7 ms | 9,3 s | 267 s | 267 s |
+| 9 | 164,9 ms | 16,5 s | 477 s | 477 s |
+| 10 | 329,7 ms | 33,0 s | 960 s | 960 s |
+| 11 | 659,5 ms | 65,9 s | 1920 s | 1920 s |
+| 12 | 1318,9 ms | 131,9 s | 3927 s | 3927 s |
+
+**Zendvermogen.** In deze band mag je hoogstens 25 mW (14 dBm) uitstralen. De V4 heeft na de radiochip nog een versterker; de code rekent die mee en weigert meer dan 14 dBm.
+
+**Downlinks.** TTN laat 10 downlinks per dag toe. De Heltec vraagt er zelf geen. TTN stuurt af en toe een statusvraag (in onze test één, na de join); de Heltec beantwoordt ze met het volgende bericht, dat daardoor één keer 3 bytes langer is (20 bytes, 56,6 ms, kortste interval 163 s: nog onder onze 180 s).
+
+**Bewijs.**
+
+1. *De berekening klopt met de fabrikant.* Dezelfde functie geeft voor vier voorbeelden uit de nota van Semtech (AN1200.37, tabel 1) hun getal, op 0,1 ms afgerond: 64 bytes op SF12 = 2793,5 ms, op SF11 = 1560,6 ms, op SF10 = 698,4 ms, en 128 bytes op SF9 = 676,9 ms.
+2. *De Heltec rekent hetzelfde uit.* Uitvoer van het testscript op het bord (13/12):
+
+```
+OK    zendtijd 17 bytes op SF7 = 51,456 ms
+OK    zendtijd 17 bytes op SF12 = 1318,912 ms
+OK    kortste interval 4 bytes op SF7 = 148,2 s (TTN)
+OK    223 bytes op SF7 wordt geweigerd
+```
+
+3. *De code weigert wat niet mag.* Letterlijke meldingen van `limieten.py`:
+
+```
+LIMIET: payload van 223 bytes is te groot: op SF7 mag hoogstens 222 bytes
+LIMIET: payload van 52 bytes is te groot: op SF12 mag hoogstens 51 bytes
+LIMIET: interval van 60 s is te kort: met 4 bytes op SF7 minstens 149 s (TTN Fair Use Policy (30 s zendtijd per dag))
+LIMIET: interval van 180 s is te kort: met 4 bytes op SF9 minstens 478 s (TTN Fair Use Policy (30 s zendtijd per dag))
+```
+
+4. *Het interval is gemeten.* Vier berichten na elkaar kwamen in TTN aan om 13:22:19, 13:25:19, 13:28:19 en 13:31:18: telkens 180 s. In een duurtest van 90 minuten vertrokken 28 berichten, geen enkel te vroeg en geen enkel geweigerd.
+5. *De downlinks zijn geteld.* In die vier berichten stuurde TTN één downlink (de statusvraag, na het eerste bericht) en na het antwoord geen meer.
+
+**Figuren bij deze bijlage (te maken op 18/12):**
+- TTN Live data, een bericht van `heltec-v4-otaa` openklikken: in de details staat de zendtijd die TTN zelf telde (`consumed_airtime`). Die hoort 0,051456 s te zijn, hetzelfde getal als hierboven. Nog niet in onze console bekeken: nakijken op 18/12.
+- De rekenhulp uit de cursus (https://www.loratools.nl/#/airtime) met 17 bytes, SF7, 125 kHz: hoort 51,5 ms te geven.
+
+De code die weigert:
+
+```python
+def controleer_bericht(payload_bytes, sf):
+    """Weigert een payload die te groot is voor deze spreading factor."""
+    hoogste = MAX_PAYLOAD_BYTES[sf]
+    if payload_bytes > hoogste:
+        raise LimietFout("payload van %d bytes is te groot: op SF%d mag hoogstens %d bytes"
+                         % (payload_bytes, sf, hoogste))
+```
+
+```python
+def controleer_interval(interval_s, payload_bytes, sf):
+    """Weigert een interval dat meer zendtijd geeft dan de wet of het netwerk toelaat."""
+    minstens, regel = min_interval_s(payload_bytes, sf)
+    if interval_s < minstens:
+        raise LimietFout("interval van %d s is te kort: met %d bytes op SF%d minstens %.0f s (%s)"
+                         % (interval_s, payload_bytes, sf, minstens + 0.5, regel))
+```
+
+Wat de code niet doet: de wachttijd onthouden over een herstart heen. Na een herstart zendt de Heltec meteen één bericht. Wie het bord vaak na elkaar herstart, zendt dus vaker dan om de 180 s.
+
+---
+
+## Bronnen: toevoegen
+
+**Tekst:**
+
+- LoRa Alliance, LoRaWAN Regional Parameters RP002-1.0.4: https://resources.lora-alliance.org/technical-specifications/rp002-1-0-4-regional-parameters
+- ETSI EN 300 220-2 V3.2.1, Annex B (duty cycle en vermogen per band)
+- Semtech AN1200.37, Recommendations for Best Performance (zendtijden ter controle)
+- The Things Network, Duty Cycle en Fair Use Policy: https://www.thethingsnetwork.org/docs/lorawan/duty-cycle/
+- Lesslides Wireless Networks, Module 4 (WAN): time on air, duty cycle, Fair Use Policy
+
+---
+
+## Per eis: waar het bewijs staat
+
+| Eis uit de opdracht | Bewijs in het verslag |
+|---|---|
+| Data over BLE ontvangen (GAP en GATT) | hoofdstuk 4, alinea Heltec V4; test "Testscript op de Heltec" |
+| Sensordata over LoRa naar TTN | hoofdstuk 5; figuur van TTN Live data (18/12) |
+| Device in TTN, sleutels in de code | Bijlage A (de sleutels zelf staan nergens in het verslag of de repo) |
+| Payload als bytes, decoder in TTN | Bijlage B en de decoder in Bijlage A |
+| Optioneel: OTAA | hoofdstuk 4, alinea The Things Network; test "OTAA-join bij TTN" |
+| Limiet op wat je mag zenden | Bijlage C, met de berekening |
+| Problemen en oplossingen | hoofdstuk 6 |
+| Testen en documenteren | hoofdstuk 5 |
+| Code | map `heltec-v4/` in de repo, met `README.md` en tests |

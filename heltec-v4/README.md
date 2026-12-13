@@ -1,79 +1,81 @@
 # Heltec V4: brug van BLE naar LoRaWAN
 
+De Heltec WiFi LoRa 32 V4 leest over BLE de metingen van de Pico (bodemvocht en lux) en stuurt ze over LoRaWAN naar The Things Network. Van daar gaan ze naar ThingSpeak en het dashboard.
+
 ```
-Pico W (code.py) --BLE (GATT)--> Heltec WiFi LoRa 32 V4 --LoRaWAN--> gateway --> TTN (wn-lora) --> ThingSpeak
+Pico + sensoren --BLE (GAP, GATT)--> Heltec V4 --LoRaWAN (OTAA)--> gateway --> The Things Network --> dashboard
 ```
 
-De Heltec V4 doet het werk van de Raspberry Pi met de RFM95W. Hij verbindt over BLE met de Pico (`PicoLux`), leest de lux en het bodemvocht en zendt ze om de 3 minuten uit over LoRaWAN (ABP, EU868, SF7). BLE en de LoRa-radio (SX1262) zitten op hetzelfde bord, dus er zijn geen losse draden nodig. De code is MicroPython.
+Het bord draait MicroPython 1.29. Alle code is Python; op het bord zelf is niets extra nodig.
 
-## Bestanden
+## De bestanden, in de volgorde waarin een meting erdoor loopt
 
-| Bestand | Wat |
+| Bestand | Wat het doet |
 |---|---|
-| `main.py` | de brug zelf; start vanzelf als de V4 stroom krijgt |
-| `ble_gatt.py` | GATT-client: zoekt de Pico op naam, verbindt en leest de kenmerken |
-| `payload.py` | zet de meetwaarden in 8 bytes |
-| `lorawan.py` | maakt het LoRaWAN-bericht: versleutelen met de AppSKey, kop, MIC met de NwkSKey |
-| `sx1262.py` | stuurt de LoRa-radio van de V4 aan |
-| `config_voorbeeld.py` | de instellingen; kopieer naar `config.py` en vul de sleutels in |
-| `ttn_decoder.js` | payload formatter voor TTN |
-| `test_ble.py` | vindt de V4 de Pico? Leest één keer en zendt niets uit |
+| `main.py` | het hoofdprogramma: roept de rest op, start vanzelf op het bord |
+| `ble_gatt.py` | de Pico vinden (GAP), verbinden en de kenmerken lezen (GATT) |
+| `payload.py` | bodemvocht en lux in 4 bytes zetten |
+| `limieten.py` | nakijken wat mag: bytes per spreading factor, zendtijd, kortste interval |
+| `toestel.py` | aanmelden bij het netwerk (OTAA of ABP), tellers bewaren, zenden, daarna luisteren |
+| `lorawan.py` | de bytes van een LoRaWAN-bericht: versleutelen, handtekening (MIC), join, downlink |
+| `sx1262.py` | de LoRa-radio op het bord aansturen |
+| `config_voorbeeld.py` | de instellingen; kopieer naar `config.py` en vul je sleutels in |
+| `ttn_decoder.js` | de payload formatter voor The Things Network |
+| `tests/` | tests die op de laptop draaien, zonder bord |
+
+Elk bestand begint met wat het doet, waarom het bestaat en hoe het met de rest samenhangt.
+
+## Limieten
+
+De code weigert een bericht dat te groot is en zendt nooit vaker dan mag. De getallen staan op één plek, `limieten.py`, elk met zijn bron. Voor onze payload van 4 bytes (17 bytes in de lucht, 125 kHz, coding rate 4/5):
+
+| SF | hoogste payload | zendtijd | ETSI 1 % | TTN 30 s per dag | kortste interval |
+|---|---|---|---|---|---|
+| 7 | 222 bytes | 51,5 ms | 5,1 s | 148 s | 148 s |
+| 8 | 222 bytes | 92,7 ms | 9,3 s | 267 s | 267 s |
+| 9 | 115 bytes | 164,9 ms | 16,5 s | 477 s | 477 s |
+| 10 | 51 bytes | 329,7 ms | 33,0 s | 960 s | 960 s |
+| 11 | 51 bytes | 659,5 ms | 65,9 s | 1920 s | 1920 s |
+| 12 | 51 bytes | 1318,9 ms | 131,9 s | 3927 s | 3927 s |
+
+Wij zenden op SF7 om de 180 s. De tabel opnieuw berekenen: `python3 limieten.py`.
+
+Het zendvermogen is begrensd op 14 dBm (25 mW), het hoogste dat in deze band mag. De V4 heeft na de radiochip nog een versterker; `sx1262.py` rekent die mee en weigert meer.
+
+## Luisteren naar het netwerk (klasse A)
+
+Na elk bericht luistert het toestel twee keer kort: eerst op het kanaal van het bericht, één seconde later op 869,525 MHz. Alleen dan kan het netwerk iets terugsturen. The Things Network vraagt zo af en toe de status van het toestel (voeding en ontvangstkwaliteit). Het toestel beantwoordt die vraag met het volgende bericht, dat daardoor één keer 3 bytes langer is (20 bytes in de lucht, kortste interval 163 s: nog altijd onder onze 180 s).
+
+Waarom dit nodig is: zonder antwoord stuurt het netwerk dezelfde vraag na elk bericht opnieuw, 480 keer per dag, terwijl zijn eigen regel hoogstens 10 downlinks per dag toelaat. Andere opdrachten van het netwerk (een andere spreading factor, extra kanalen) voert het toestel niet uit: de SF en het kanaal blijven wat in `config.py` staat. Een downlink wordt alleen aanvaard met het juiste adres, een geldige handtekening en een teller die hoger is dan de vorige. `LUISTER_NA_UPLINK = False` in `config.py` zet het luisteren uit.
+
+## OTAA en ABP
+
+`ACTIVATIE` in `config.py` kiest hoe het toestel zich aanmeldt.
+
+- **OTAA** (standaard): het toestel kent alleen de AppKey. Het stuurt een join request, het netwerk antwoordt met een join accept, en beide leiden daaruit de sessiesleutels af. De sessie wordt op het bord bewaard (`sessie.json`), zodat een herstart geen nieuwe join kost. In The Things Network is het toestel geregistreerd als LoRaWAN 1.0.3, frequentieplan Europe 863-870 MHz (SF9 for RX2).
+- **ABP**: het adres en de sessiesleutels staan vast in `config.py`.
 
 ## Installeren
 
-1. Zet MicroPython op de V4: firmware `ESP32_GENERIC_S3` (wij gebruiken v1.29.0) van micropython.org. Met esptool: `erase-flash` en daarna `write-flash 0 <firmware>.bin` met `--chip esp32s3`. De V4 gaat via USB-C vanzelf in uploadmodus.
-2. Kopieer `config_voorbeeld.py` naar `config.py` en vul `DEVADDR`, `NWKSKEY` en `APPSKEY` in. `config.py` gaat niet op GitHub.
-3. Zet `main.py`, `ble_gatt.py`, `payload.py`, `lorawan.py`, `sx1262.py` en `config.py` op de V4 (Thonny: rechtsklik op het bestand, "Upload to /").
-4. Schroef de antenne op de LoRa-aansluiting voor de V4 zendt (zie verder).
-5. Druk op RST. In de Shell verschijnt `Brug gestart`, dan `Verbonden met PicoLux` en daarna om de 3 minuten een regel `LoRa ... op 868.1 MHz`.
+Op de laptop (Linux; op Windows is de tweede regel `.venv\Scripts\activate`):
 
-Eerst alleen BLE testen, zonder iets uit te zenden: `test_ble.py` uitvoeren in Thonny.
+```
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+pytest tests
+```
 
-## Wat de brug van de Pico verwacht
+Op het bord (met MicroPython erop en `config.py` ingevuld):
 
-De Pico draait `code.py` uit de hoofdmap van de repo. De brug zoekt de naam `PicoLux` en leest de kenmerken op UUID.
+```
+mpremote cp ble_gatt.py limieten.py lorawan.py main.py payload.py sx1262.py toestel.py config.py :
+mpremote reset
+mpremote repl
+```
 
-| | UUID | Inhoud |
-|---|---|---|
-| Service | `12345678-1234-5678-1234-56789abcdef0` | |
-| Lux | `12345678-1234-5678-1234-56789abcdef1` | tekst, bv. `b"123.3"` |
-| Bodemvocht | `12345678-1234-5678-1234-56789abcdef2` | tekst in %, bv. `b"45.3"` |
+`mpremote` vindt de USB-poort zelf, op Linux en op Windows. Getest op Linux.
 
-De Pico adverteert alleen als er niemand mee verbonden is. Hangt nRF Connect op een gsm aan de Pico, dan vindt de V4 hem niet. Verbreek eerst die verbinding.
+## Niet op GitHub
 
-## Het LoRa-bericht
-
-8 bytes, big-endian:
-
-| Bytes | Waarde | Veld in TTN en ThingSpeak |
-|---|---|---|
-| 0-1 | bodemvocht in %, x100 | `field1` |
-| 2-3 | licht in lux | `field2` |
-| 4-5 | temperatuur in °C, x100 (int16) | `field3` |
-| 6-7 | luchtdruk in hPa, x10 | `field4` |
-
-De eerste 4 bytes zijn hetzelfde als bij de Pi (verslag, 4.3). Bytes 4-7 zijn voor een BME280; met de Pico van `code.py` staan daar `7FFF` en `FFFF` ("geen waarde") en slaat de decoder ze over. In ThingSpeak komen dus `field1` en `field2` binnen, zoals afgesproken.
-
-## The Things Network
-
-Application `wn-lora`, end device `esp32-abp`: ABP, frequentieplan Europe 863-870 MHz, LoRaWAN 1.0.2, "Resets frame counters" aan. De decoder (`ttn_decoder.js`) staat op het device zelf.
-
-## Goed om te weten
-
-- **Antenne.** De V4 heeft twee aansluitingen: één voor LoRa en één voor 2,4 GHz. Op de verkeerde komt er bijna niets uit. De antenne uit het doosje van de V4 hoort op de LoRa-aansluiting.
-- **Zendvermogen.** In Europa mag op 868 MHz hoogstens 14 dBm. Na de SX1262 zit op de V4.3 nog een versterkerchip (KCT8103L, ongeveer 13 dB); `sx1262.py` rekent dat om en weigert meer dan 14 dBm. Een V4.2 heeft een andere versterkerchip: daarvoor klopt het zenden niet.
-- **Fair use.** TTN vraagt hoogstens 30 s zendtijd per dag per toestel. Eén bericht op SF7 duurt ongeveer 63 ms. Daarom `INTERVAL_S = 180`; voor een korte demo mag het lager.
-- **ThingSpeak** aanvaardt hoogstens één update per 15 s.
-
-## Getest (7/12)
-
-| Wat | Stand |
-|---|---|
-| Pico leest, V4 ontvangt over BLE en zendt over LoRaWAN | werkt |
-| Bericht ontvangen door een tweede radio (RFM95): CRC, adres en MIC juist | werkt |
-| Aankomst in TTN Live data via een eigen testgateway met één kanaal, decoder juist | werkt |
-| De brug start vanzelf na stroom of RST | werkt |
-| `code.py` (`PicoLux`) samen met de V4 | naam, UUID's en formaat passen; nog niet samen getest |
-| Via de gateway op school | nog niet getest |
-| ThingSpeak met echte metingen | nog niet getest |
-| De Pico en de sensoren van Roeland (BH1750, bodemvocht) | werken (getest door Roeland); samen met de V4 nog niet getest |
+`config.py` (de sleutels) en `sessie.json` staan in `.gitignore`.

@@ -1,22 +1,33 @@
-"""De ESP32 als BLE-central: zoekt de Pico op naam, verbindt en leest de kenmerken (GATT).
+"""BLE: de Heltec V4 zoekt de Pico, verbindt en leest de meetwaarden (GAP en GATT).
 
-De Pico (code.py van het team) is de peripheral en GATT-server: hij biedt een service aan met per
-meetwaarde een kenmerk waarin de waarde als tekst staat, bv. b"21.4". Deze klasse is de GATT-client.
-Ze gebruikt de ingebouwde module 'bluetooth' van MicroPython; daar komt elk antwoord binnen als een
-gebeurtenis (IRQ), daarom wacht elke stap op een vlag die de gebeurtenis zet.
+Wat:    de klasse PicoLezer vindt de Pico op zijn naam, maakt verbinding en leest per meetwaarde
+        een kenmerk (characteristic) uit.
+Waarom: de sensoren hangen aan de Pico, de LoRa-radio zit op de V4. BLE overbrugt de paar meter
+        ertussen met weinig stroom.
+Hoe:    main.py maakt één PicoLezer en roept verbind() en lees() op. Wat lees() teruggeeft, gaat
+        naar payload.py.
+
+De twee lagen van BLE (cursus: Module3_PAN, GAP en GATT):
+  GAP   wie is er en wie verbindt met wie. De Pico adverteert zijn naam (peripheral); de V4 scant
+        en start de verbinding (central).
+  GATT  hoe je daarna gegevens uitwisselt. De Pico is de server: hij biedt een service aan met per
+        meetwaarde een kenmerk waarin de waarde als tekst staat, bv. b"21.4". De V4 is de client:
+        hij zoekt de kenmerken op en leest ze.
+
+De module 'bluetooth' van MicroPython meldt elk antwoord als een gebeurtenis (IRQ). Daarom zet
+_gebeurtenis() telkens een vlag en wacht elke stap met _wacht() tot die vlag er is.
 """
 import time
 import bluetooth
 
-# UUID's van het team (code.py). def3 en def4 zijn nieuw, voor de BMP280.
+# De UUID's (128-bit nummers) die de Pico gebruikt, afgesproken in het team (code.py van de Pico).
 SERVICE = "12345678-1234-5678-1234-56789abcdef0"
 KENMERKEN = {
-    "lux": "12345678-1234-5678-1234-56789abcdef1",
-    "vocht": "12345678-1234-5678-1234-56789abcdef2",
-    "temp": "12345678-1234-5678-1234-56789abcdef3",
-    "druk": "12345678-1234-5678-1234-56789abcdef4",
+    "lux": "12345678-1234-5678-1234-56789abcdef1",      # licht, in lux
+    "vocht": "12345678-1234-5678-1234-56789abcdef2",    # bodemvocht, in %
 }
 
+# De nummers waarmee MicroPython een gebeurtenis aanduidt (documentatie van de module bluetooth).
 _SCAN_RESULTAAT = 5
 _SCAN_KLAAR = 6
 _VERBONDEN = 7
@@ -38,7 +49,10 @@ def naam_uit_advertentie(adv):
 
 
 class PicoLezer:
+    """De V4 als central (GAP) en client (GATT) voor één Pico."""
+
     def __init__(self, naam):
+        """naam: de naam waarmee de Pico adverteert, bv. "PicoLux"."""
         self.naam = naam
         self.ble = bluetooth.BLE()
         self.ble.active(True)
@@ -55,6 +69,7 @@ class PicoLezer:
         self._gelezen = None
 
     def _gebeurtenis(self, event, data):
+        """Wordt door MicroPython opgeroepen bij elk antwoord van de BLE-chip."""
         if event == _SCAN_RESULTAAT:
             adres_type, adres, adv_type, rssi, adv = data
             if self._adres is None and naam_uit_advertentie(bytes(adv)) == self.naam:
@@ -67,7 +82,8 @@ class PicoLezer:
             self.verbinding = data[0]
             self._klaar = True
         elif event == _VERBROKEN:
-            self._reset()
+            if data[0] == self.verbinding:      # een late melding over een oude verbinding negeren
+                self._reset()
             self._klaar = True
         elif event == _KENMERK_GEVONDEN:
             uuid = bluetooth.UUID(data[4])
@@ -81,6 +97,7 @@ class PicoLezer:
             self._klaar = True
 
     def _wacht(self, timeout_ms):
+        """Wacht tot _gebeurtenis() de vlag _klaar zet. Geeft False als dat te lang duurt."""
         start = time.ticks_ms()
         while not self._klaar:
             if time.ticks_diff(time.ticks_ms(), start) > timeout_ms:
@@ -92,8 +109,30 @@ class PicoLezer:
     def verbonden(self):
         return self.verbinding is not None
 
+    def verbreek(self):
+        """Verbreekt de verbinding en stopt een scan of verbindingspoging die nog loopt.
+        Anders blijft de BLE-stack bezet en geeft de volgende scan OSError 16 (EBUSY)."""
+        for stap in (lambda: self.ble.gap_scan(None),
+                     lambda: self.ble.gap_connect(None),
+                     lambda: self.ble.gap_disconnect(self.verbinding) if self.verbonden else None):
+            try:
+                stap()
+            except OSError:
+                pass                # er liep niets: in orde
+        self._reset()
+
     def verbind(self, scan_ms=8000):
-        """Zoekt de Pico, verbindt en zoekt de kenmerken op. Geeft True als dat gelukt is."""
+        """Zoekt de Pico, verbindt en zoekt de kenmerken op. Geeft True als dat gelukt is.
+        Een fout van de BLE-stack geeft ook False: de brug probeert het later opnieuw."""
+        try:
+            if self._verbind(scan_ms):
+                return True
+        except OSError as fout:
+            print("BLE-fout:", fout)
+        self.verbreek()
+        return False
+
+    def _verbind(self, scan_ms):
         self._reset()
         self.ble.gap_scan(scan_ms, 60_000, 30_000, True)    # actief scannen: ook de scan response met de naam
         self._wacht(scan_ms + 2000)
@@ -109,7 +148,7 @@ class PicoLezer:
         return self.verbonden and bool(self.handles)
 
     def lees(self):
-        """Leest elk kenmerk dat de Pico heeft. Geeft bv. {'temp': 21.4, 'druk': 1013.2} terug."""
+        """Leest elk kenmerk dat de Pico heeft. Geeft bv. {'lux': 503.0, 'vocht': 45.2} terug."""
         waarden = {}
         for naam, handle in self.handles.items():
             if not self.verbonden:

@@ -11,10 +11,10 @@ Deze tekst beschrijft versie 2 van de code. Die staat sinds 2026-12-13 op de Hel
 1. Vervang of voeg toe wat onder elke kop **Tekst** staat, op de plaats die bij **Waar** staat.
 2. **Bijlage C is het belangrijkste stuk**: de docent zei dat de limiet op wat je mag zenden (hoeveel bytes, hoe vaak) goed uitgelegd en bewezen moet zijn. Neem de berekening, de twee tabellen en het blok "Bewijs" volledig over. Kort ze niet in tot één zin.
 3. Het verslag mag 2 tot 4 bladzijden zijn. De hoofdtekst blijft kort (hoofdstuk 4 en 6 verwijzen naar Bijlage C); de bijlagen tellen niet mee in wat jij al deed.
-4. Twee schermafbeeldingen komen er op 18/12 nog bij, zie "Figuren" bij hoofdstuk 5 en bij Bijlage C. Laat daar tot dan een TODO staan.
+4. Twee figuren zitten in de map `heltec-v4/figuren/`: zie "Figuur" bij hoofdstuk 5 en bij Bijlage C.
 5. De sleutels van TTN staan nergens in deze tekst en horen nergens in het verslag.
 
-Stand van de tests: 2026-12-13. Nog te doen op school (18/12): de hele keten via de gateway van school, met de Pico en de sensoren van Roeland, en een schermafbeelding daarvan.
+Stand van de tests: 2026-12-13. Nog te doen op school (18/12): de hele keten via de gateway van school, met de Pico en de sensoren van Roeland.
 
 ---
 
@@ -60,7 +60,7 @@ Stand van de tests: 2026-12-13. Nog te doen op school (18/12): de hele keten via
 
 De tests thuis liepen via een eigen testgateway met één kanaal (868,1 MHz, SF7), zoals de rij "Heltec → testgateway → TTN" die er al staat.
 
-**Figuur (nog te maken op 18/12):** schermafbeelding van TTN Live data van `heltec-v4-otaa` met de join ("Accept join-request", "Forward join-accept message") en een bericht met de echte waarden van de sensoren.
+**Figuur:** `figuren/ttn-live-data.png`, TTN Live data van `heltec-v4-otaa` op 13/12. Ze toont dat de berichten aankomen en wanneer: 13:28:19 en 13:31:18 (179 s na elkaar), en 14:29:50 en 14:30:12 (na het opstarten vanaf het bord). De inhoud van oude berichten toont TTN niet meer; de waarden staan in het dashboard.
 
 ---
 
@@ -174,7 +174,7 @@ De tabel rondt naar beneden af (148,2 s wordt 148 s); de code rondt naar boven a
 **Bewijs.**
 
 1. *De berekening klopt met de fabrikant.* Dezelfde functie geeft voor vier voorbeelden uit de nota van Semtech (AN1200.37) hun getal, op 0,1 ms afgerond: 64 bytes op SF12 = 2793,5 ms, op SF11 = 1560,6 ms, op SF10 = 698,4 ms, en 128 bytes op SF9 = 676,9 ms.
-2. *De Heltec rekent hetzelfde uit.* Dit toont dat de formule op het bord hetzelfde geeft, niet hoe lang de radio echt zond. Bij elke zending drukt de Heltec ook een gemeten duur af (58 ms voor 17 bytes): dat is de tijd van de zendopdracht, met het opstarten van de radio erbij, en dus iets langer dan de zendtijd zelf. De zendtijd die TTN telt, komt er op 18/12 bij (zie Figuren). Uitvoer van het testscript op het bord (13/12):
+2. *De Heltec rekent hetzelfde uit.* Dit toont dat de formule op het bord hetzelfde geeft, niet hoe lang de radio echt zond. Bij elke zending drukt de Heltec ook een gemeten duur af (58 ms voor 17 bytes): dat is de tijd van de zendopdracht, met het opstarten van de radio erbij, en dus iets langer dan de zendtijd zelf. De zendtijd die TTN zelf telt, hebben we niet vastgelegd: TTN toont die alleen op het moment dat een bericht binnenkomt. Een onafhankelijke rekenhulp geeft wel hetzelfde getal (zie de figuur bij deze bijlage). Uitvoer van het testscript op het bord (13/12):
 
 ```
 OK    zendtijd 17 bytes op SF7 = 51,456 ms
@@ -195,9 +195,7 @@ LIMIET: interval van 180 s is te kort: met 4 bytes op SF9 minstens 478 s (TTN Fa
 4. *Het interval is gemeten.* Vier berichten na elkaar kwamen in TTN aan om 13:22:19, 13:25:19, 13:28:19 en 13:31:18: 180, 180 en 179 s na elkaar. In een duurtest van 90 minuten vertrokken 28 berichten; de limiet moest er geen enkel weigeren.
 5. *De downlinks zijn geteld.* In die vier berichten stuurde TTN één downlink (de statusvraag, na het eerste bericht) en na het antwoord geen meer.
 
-**Figuren bij deze bijlage (te maken op 18/12):**
-- TTN Live data, een bericht van `heltec-v4-otaa` openklikken: in de details staat de zendtijd die TTN zelf telde (`consumed_airtime`). Die hoort 0,051456 s te zijn, hetzelfde getal als hierboven. Nog niet in onze console bekeken: nakijken op 18/12.
-- De rekenhulp uit de cursus (https://www.loratools.nl/#/airtime) met 17 bytes, SF7, 125 kHz: hoort 51,5 ms te geven.
+**Figuur bij deze bijlage:** `figuren/zendtijd-rekenhulp.png`. De rekenhulp uit de cursus (https://www.loratools.nl/#/airtime) geeft voor 17 bytes op SF7 en 125 kHz een zendtijd van 51,46 ms, 38 symbolen en een preambule van 12,54 ms: dezelfde getallen als onze berekening hierboven.
 
 De code die weigert:
 
@@ -244,7 +242,7 @@ Dit is een overzicht voor jou; het hoort niet in het verslag.
 | Eis uit de opdracht | Bewijs in het verslag |
 |---|---|
 | Data over BLE ontvangen (GAP en GATT) | hoofdstuk 4, alinea Heltec V4; test "Testscript op de Heltec" |
-| Sensordata over LoRa naar TTN | hoofdstuk 5; figuur van TTN Live data (18/12) |
+| Sensordata over LoRa naar TTN | hoofdstuk 5; figuur `figuren/ttn-live-data.png` |
 | Device in TTN, sleutels in de code | Bijlage A (de sleutels zelf staan nergens in het verslag of de repo) |
 | Payload als bytes, decoder in TTN | Bijlage B en de decoder in Bijlage A |
 | Optioneel: OTAA | hoofdstuk 4, alinea The Things Network; test "OTAA-join bij TTN" |

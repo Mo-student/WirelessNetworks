@@ -22,6 +22,7 @@ Het bord draait MicroPython 1.29. Alle code is Python; op het bord zelf is niets
 | `config_voorbeeld.py` | de instellingen; kopieer naar `config.py` en vul je sleutels in |
 | `ttn_decoder.js` | de payload formatter voor The Things Network |
 | `tests/` | tests die op de laptop draaien, zonder bord |
+| `figuren/` | twee figuren voor het verslag: de rekenhulp voor de zendtijd en TTN Live data |
 
 De zeven Python-bestanden van de brug beginnen elk met wat het bestand doet, waarom het bestaat en hoe het met de rest samenhangt.
 

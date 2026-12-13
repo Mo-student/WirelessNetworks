@@ -32,7 +32,7 @@ MAX_PAYLOAD_BYTES = {7: 222, 8: 222, 9: 115, 10: 51, 11: 51, 12: 51}
 
 # ---------- 2. de wet: duty cycle ----------
 # In 868,0 tot 868,6 MHz (onze drie kanalen) mag een toestel hoogstens 1 % van de tijd zenden.
-# Bron: ETSI EN 300 220, band g1; in de cursus: Module4_WAN, "ETSI duty cycles".
+# Bron: ETSI EN 300 220-2; in CEPT ERC-aanbeveling 70-03 heet deze band g1. In de cursus: Module4_WAN, "ETSI duty cycles".
 DUTY_CYCLE_PROCENT = 1
 # Hoogste zendvermogen in die band: 25 mW = 14 dBm (zelfde bron). sx1262.py weigert meer.
 MAX_VERMOGEN_DBM = 14

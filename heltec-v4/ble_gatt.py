@@ -21,6 +21,7 @@ import time
 import bluetooth
 
 # De UUID's (128-bit nummers) die de Pico gebruikt, afgesproken in het team (code.py van de Pico).
+# SERVICE staat hier ter informatie: de V4 zoekt de twee kenmerken op hun eigen UUID, niet op de service.
 SERVICE = "12345678-1234-5678-1234-56789abcdef0"
 KENMERKEN = {
     "lux": "12345678-1234-5678-1234-56789abcdef1",      # licht, in lux

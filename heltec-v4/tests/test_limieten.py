@@ -11,6 +11,12 @@ def test_zendtijd_tegen_bekende_waarden():
     assert limieten.zendtijd_ms(23, 12) == pytest.approx(1482.752)
 
 
+def test_zendtijd_tegen_de_nota_van_semtech():
+    # Semtech AN1200.37 (EU863-870): zendtijd van het grootste bericht per datarate, op 0,1 ms.
+    for aantal_bytes, sf, verwacht_ms in ((64, 12, 2793.5), (64, 11, 1560.6), (64, 10, 698.4), (128, 9, 676.9)):
+        assert round(limieten.zendtijd_ms(aantal_bytes, sf), 1) == verwacht_ms
+
+
 def test_zendtijd_van_ons_bericht():
     # 4 bytes payload + 13 bytes LoRaWAN = 17 bytes
     assert limieten.bericht_bytes(4) == 17

@@ -43,7 +43,7 @@ JOIN_RX2_SF = 12
 RX_VERTRAGING_STANDAARD_S = 1
 RX2_SF_TTN = 9
 MARGE_MS = 150          # zoveel vroeger gaat de ontvanger aan, om kleine tijdsverschillen op te vangen
-VENSTER_1_MS = JOIN_VERTRAGING_2_MS - JOIN_VERTRAGING_1_MS - 50     # venster 1 stopt net voor venster 2 begint
+VENSTER_1_MS = JOIN_VERTRAGING_2_MS - JOIN_VERTRAGING_1_MS - 50     # 950 ms: venster 2 begint altijd 1 s na venster 1, bij een join en na een uplink
 VENSTER_2_MS = 1500     # lang genoeg om op SF12 de kop van een antwoord te zien; daarna loopt lees() uit
 
 

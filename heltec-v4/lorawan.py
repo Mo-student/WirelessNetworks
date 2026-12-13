@@ -97,8 +97,9 @@ def bouw_join_request(joineui, deveui, appkey, devnonce):
     joineui, deveui: 8 bytes elk, zoals The Things Network ze toont (MSB).
       DevEUI  = het unieke nummer van ons toestel; JoinEUI (vroeger AppEUI) = bij wie het zich meldt.
     appkey:   de geheime sleutel van 16 bytes. Hij tekent het bericht, maar zit er niet in.
-    devnonce: een teller van 0 tot 65535 die bij elke poging 1 hoger moet zijn. Zo kan niemand een
+    devnonce: een nummer van 0 tot 65535 dat nooit twee keer gebruikt mag worden. Zo kan niemand een
               oud join request opnemen en opnieuw afspelen: het netwerk weigert een nummer dat al gebruikt is.
+              LoRaWAN 1.0.3 vraagt een willekeurig getal; toestel.py begint willekeurig en telt daarna op.
     Dit bericht is niet versleuteld: er staat niets geheims in.
     """
     inhoud = (bytes([MHDR_JOIN_REQUEST])

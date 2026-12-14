@@ -1,0 +1,10 @@
+# Wat de laptop nodig heeft. Installeren: zie README.md (virtuele omgeving)
+# Op het bord zelf komt hier niets van: daar draait alleen MicroPython.
+
+# de tests op de laptop
+pytest
+cryptography        # AES en CMAC als onafhankelijke referentie in de tests
+
+# met het bord praten over USB
+mpremote            # bestanden op het bord zetten, meekijken (officieel hulpmiddel van MicroPython)
+esptool             # MicroPython zelf op een nieuw bord zetten

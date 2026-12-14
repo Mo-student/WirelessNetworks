@@ -1,2 +1,8 @@
-# geheime sleutels van The Things Network
+# geheime sleutels van The Things Network: alleen config_voorbeeld.py staat in de repo
 config.py
+# de sessie op het bord (sleutels en tellers)
+sessie.json
+# gedownloade firmware en wat Python zelf aanmaakt
+*.bin
+__pycache__/
+.pytest_cache/

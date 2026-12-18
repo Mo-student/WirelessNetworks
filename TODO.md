@@ -4,9 +4,9 @@ Report deadline: **Sun 20/12, 23:59** (check Canvas). Upload `report/VERSLAG.pdf
 
 ## Now, before Friday
 
-- [ ] **Roeland → Mo:** name of the phone app DONE nRF Connect 
-- [ ] **Roeland → Mo:** screenshot of the two values in the phone app + 1 sentence DONE
-- [ ] **Roeland → Mo:** were DRY = 50000 and WET = 17100 really measured? (yes/no) DONE
+- [x] **Roeland → Mo:** name of the phone app (nRF Connect)
+- [x] **Roeland → Mo:** screenshot of the two values in the phone app + 1 sentence (now Figure 3 in the report)
+- [x] **Roeland → Mo:** were DRY = 50000 and WET = 17100 really measured? (yes)
 - [ ] **Everyone → Mo:** full first and last names for the cover
 
 ## Test with real data

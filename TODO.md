@@ -20,7 +20,7 @@ At school on Fri 18/12, **or earlier** with Jonathan's own gateway (Roeland's Pi
 5. [ ] TTN → `wn-lora` → `heltec-v4-otaa` → **Live data**: message with `field1` and `field2`? **Screenshot**
 6. [ ] Tell Mo: did it work, and via which gateway
 
-## After the test (Mo + Claude)
+## After the test (Mo)
 
 - [ ] Grafana screenshot with real data
 - [ ] Fill in the test result and the last sentence of the conclusion

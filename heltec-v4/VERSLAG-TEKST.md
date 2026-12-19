@@ -36,7 +36,7 @@ Stand van de tests: 2026-12-13. Nog te doen op school (18/12): de hele keten via
 
 **Tekst:**
 
-**Heltec V4 (BLE → LoRaWAN).** De V4 zoekt de Pico op naam (GAP), verbindt en leest de twee kenmerken (GATT). Om de 3 minuten verpakt hij de waarden in 4 bytes: bodemvocht ×100 en lux als geheel getal. Voor elk bericht kijkt de code na of het mag: niet meer bytes dan de spreading factor toelaat, en niet vaker dan de Europese duty cycle (1 %) en de Fair Use Policy van TTN (30 s zendtijd per dag) toelaten. Een bericht dat te groot is of te vroeg komt, wordt geweigerd; een interval in de instellingen dat te kort is, wordt gemeld en vervangen door het kortste dat mag. Het zendvermogen is begrensd op 14 dBm. Na elk bericht luistert de V4 twee keer kort naar het netwerk (klasse A). De berekening staat in Bijlage C, het bericht in Bijlage B.
+**Heltec V4 (BLE → LoRaWAN).** De V4 zoekt de Pico op naam (GAP), verbindt en leest de twee kenmerken (GATT). Om de 3 minuten verpakt hij de waarden in 4 bytes: bodemvocht ×100 en lux als geheel getal. Voor elk bericht kijkt de code na of het mag: niet meer bytes dan de spreading factor toelaat, en niet vaker dan de Europese duty cycle (1 %) en de Fair Use Policy van TTN (30 s zendtijd per dag) toelaten. Een bericht dat te groot is of te vroeg komt, wordt geweigerd; een interval in de instellingen dat te kort is, wordt gemeld en vervangen door het kortste dat mag. Het zendvermogen is ingesteld op 14 dBm (berekend, niet gemeten). De wachttijd geldt per bericht en wordt niet over een herstart onthouden. Na elk bericht luistert de V4 twee keer kort naar het netwerk (klasse A). De berekening staat in Bijlage C, het bericht in Bijlage B.
 
 **The Things Network.** Applicatie `wn-lora`, end device `heltec-v4-otaa`, activatie **OTAA**. Bij OTAA staat er maar één geheime sleutel op het toestel, de AppKey. De V4 stuurt een join request, TTN antwoordt met een join accept, en beide leiden daaruit de sessiesleutels af; bij ABP staan die sleutels vast in de code. De V4 bewaart de sessie, zodat een herstart geen nieuwe join kost. De join en de rest van LoRaWAN zijn in MicroPython geschreven, zonder LoRaWAN-bibliotheek. Een JavaScript-decoder zet de bytes om naar `field1` (bodemvocht) en `field2` (licht). Instellingen: Bijlage A.
 
@@ -50,17 +50,17 @@ Stand van de tests: 2026-12-13. Nog te doen op school (18/12): de hele keten via
 
 | Test | Resultaat |
 |---|---|
-| 60 tests op de laptop: limieten, versleuteling en handtekening (MIC) tegen een onafhankelijke bibliotheek, join, downlinks | ✅ 60 geslaagd |
-| Testscript op de Heltec: radio, BLE, limieten (14 controles) | ✅ |
-| OTAA-join bij TTN (de code liep op de Heltec, geladen vanaf de laptop) | ✅ drie keer, telkens bij de eerste poging |
+| 61 tests op de laptop: limieten, versleuteling en handtekening (MIC) tegen een onafhankelijke bibliotheek, join, downlinks | ✅ 61 geslaagd |
+| Testscript op de Heltec: radio, BLE, limieten (14 controles; BLE met een test-Pico die de code van het team draait) | ✅ |
+| OTAA-join bij TTN via onze eigen testgateway (de code liep op de Heltec, geladen vanaf de laptop) | ✅ drie keer, telkens bij de eerste poging: één keer met de code zoals ze nu is, twee keer met een eerdere versie |
 | Metingen via OTAA in TTN en in het dashboard (test-Pico, waarden 0) | ✅ |
 | TTN vraagt de status van het toestel; de Heltec antwoordt met het volgende bericht en TTN stuurde daarna, drie berichten lang, niets meer terug | ✅ |
 | De Heltec start zelf op vanaf het bord, hervat de bewaarde sessie en zendt, ook na een herstart | ✅ |
 | Duurtest op de Heltec: 90 minuten zenden om de 3 min, de Pico 5 minuten weg (met ABP en sleutels die geen netwerk kent: niets naar TTN) | ✅ 28 berichten, 0 fouten, zelf opnieuw verbonden |
 
-De tests thuis liepen via een eigen testgateway met één kanaal (868,1 MHz, SF7), zoals de rij "Heltec → testgateway → TTN" die er al staat.
+De tests thuis liepen via een eigen testgateway met één kanaal (868,1 MHz, SF7), zoals de rij "Heltec → testgateway → TTN" die er al staat. De Pico in die tests was een test-Pico met de code van het team, zonder werkende sensoren: elk bericht van versie 2 droeg 0 % en 0 lux. Met de Pico en de sensoren van Roeland, en via de gateway van school, is versie 2 nog niet getest.
 
-**Figuur:** `figuren/ttn-live-data.png`, TTN Live data van `heltec-v4-otaa` op 13/12. Ze toont dat de berichten aankomen en wanneer: 13:28:19 en 13:31:18 (179 s na elkaar), en 14:29:50 en 14:30:12 (na het opstarten vanaf het bord). De inhoud van oude berichten toont TTN niet meer; de waarden staan in het dashboard.
+**Figuur:** `figuren/ttn-live-data.png`, TTN Live data van `heltec-v4-otaa` op 13/12. Ze toont alleen dat de berichten aankomen en wanneer, via onze testgateway: 13:28:19 en 13:31:18 (179 s na elkaar), en 14:29:50 en 14:30:12 (22 s na elkaar, omdat het bord toen herstart werd: na een herstart zendt het meteen). De inhoud van oude berichten toont TTN niet meer; de waarden staan in het dashboard.
 
 ---
 
@@ -73,8 +73,8 @@ De tests thuis liepen via een eigen testgateway met één kanaal (868,1 MHz, SF7
 | Probleem | Oorzaak | Oplossing |
 |---|---|---|
 | Hoe vaak mag je zenden? | Twee regels: 1 % duty cycle (ETSI) en 30 s zendtijd per dag (TTN) | De code rekent de zendtijd uit. Een te kort interval in de instellingen vervangt ze door het kortste dat mag, en een zending die te vroeg komt, weigert ze. Voor 4 bytes op SF7 is het kortste interval 148,2 s; wij zenden om de 180 s (Bijlage C) |
-| TTN stuurde na elk bericht een downlink | TTN vraagt de status van het toestel en herhaalt de vraag tot er een antwoord komt; TTN laat maar 10 downlinks per dag toe | De Heltec luistert na elk bericht en beantwoordt de vraag met het volgende bericht. Daarna bleef TTN stil |
-| Een join-nummer (DevNonce) mag maar één keer gebruikt worden | TTN weigert een join met een nummer dat het al zag, ook na een herstart van het toestel | Het nummer gaat telkens 1 omhoog en wordt op het bord bewaard |
+| TTN stuurde na elk bericht een downlink | TTN vraagt de status van het toestel en herhaalt de vraag tot er een antwoord komt; TTN laat maar 10 downlinks per dag toe | De Heltec luistert na elk bericht en beantwoordt de vraag met het volgende bericht. Daarna stuurde TTN in de drie volgende berichten niets meer terug |
+| Een join-nummer (DevNonce) mag maar één keer gebruikt worden | TTN weigert een join met een nummer dat het al zag, ook na een herstart van het toestel | Voorkomen in het ontwerp: het nummer gaat telkens 1 omhoog en wordt op het bord bewaard |
 | Een herstart mag geen nieuwe join kosten | Zonder bewaarde sessie moet het toestel zich na elke herstart opnieuw aanmelden | De sessie (adres, sleutels, tellers) wordt op het bord bewaard; getest met een herstart |
 
 ---
@@ -85,7 +85,7 @@ De tests thuis liepen via een eigen testgateway met één kanaal (868,1 MHz, SF7
 
 **Tekst:**
 
-De Heltec V4 meldt zich met OTAA aan bij The Things Network en stuurt de metingen door, in MicroPython en zonder LoRaWAN-bibliotheek. De opgave noemt C als waarschijnlijke weg naar OTAA (Lab LoRa, dia 27); het lukte in MicroPython, door de join zelf te schrijven. De code bewaakt zelf de limieten: het aantal bytes per spreading factor, de duty cycle van 1 % en de 30 s zendtijd per dag van TTN. Wat we niet deden: adaptive data rate. De spreading factor staat vast op SF7; bij een zwak signaal moet je hem met de hand verhogen, en dan gebruikt de code zelf het kortste interval dat bij die spreading factor nog mag.
+De Heltec V4 meldt zich met OTAA aan bij The Things Network en stuurt de waarden van de Pico door, in MicroPython en zonder LoRaWAN-bibliotheek. De opgave noemt C als waarschijnlijke weg naar OTAA (Lab LoRa, dia 27); het lukte in MicroPython, door de join zelf te schrijven. De code bewaakt zelf de limieten: het aantal bytes per spreading factor, en na elk bericht de wachttijd die de duty cycle van 1 % en de 30 s zendtijd per dag van TTN vragen. Een dagtotaal houdt ze niet bij, en na een herstart begint de wachttijd opnieuw. Wat we niet deden: adaptive data rate. De spreading factor staat vast op SF7; bij een zwak signaal moet je hem met de hand verhogen, en dan gebruikt de code zelf het kortste interval dat bij die spreading factor nog mag.
 
 ---
 
@@ -103,7 +103,7 @@ De Heltec V4 meldt zich met OTAA aan bij The Things Network en stuurt de metinge
 | JoinEUI | 0000000000000000 |
 | Integratie | Webhook → ThingSpeak, kanaal 3609682 |
 
-De decoder in de bijlage mag blijven: hij leest ook een bericht van 4 bytes. De rij "Frame counters: Resets frame counters aan" blijft, met erbij "(alleen `esp32-abp`)".
+De decoder in de bijlage mag blijven: hij leest de eerste 4 bytes zoals bij de vorige versie. Een bericht van 4 bytes kwam zo in TTN en in het dashboard aan, getest met de waarden 0. De rij "Frame counters: Resets frame counters aan" blijft, met erbij "(alleen `esp32-abp`)".
 
 ---
 
@@ -167,7 +167,7 @@ De tabel rondt naar beneden af (148,2 s wordt 148 s); de code rondt naar boven a
 | 11 | 659,5 ms | 65,9 s | 1920 s | 1920 s |
 | 12 | 1318,9 ms | 131,9 s | 3927 s | 3927 s |
 
-**Zendvermogen.** In deze band mag je hoogstens 25 mW e.r.p. (14 dBm) uitstralen. De V4 heeft na de radiochip nog een versterker; de code rekent die mee en weigert meer dan 14 dBm.
+**Zendvermogen.** In deze band mag je hoogstens 25 mW e.r.p. (14 dBm) uitstralen. De V4 heeft na de radiochip nog een versterker; de code rekent die mee: ze stelt de radiochip in op 1 dBm en telt er de opgegeven versterking van ongeveer 13 dB bij. Dat is een berekening, geen meting, en de antenne is niet meegerekend.
 
 **Downlinks.** TTN laat 10 downlinks per dag toe. De Heltec vraagt er zelf geen. TTN stuurt af en toe een statusvraag (in onze test één, na de join); de Heltec beantwoordt ze met het volgende bericht, dat daardoor één keer 3 bytes langer is (20 bytes, 56,6 ms, kortste interval 163 s: nog onder onze 180 s).
 
@@ -217,7 +217,7 @@ def controleer_interval(interval_s, payload_bytes, sf):
                          % (interval_s, payload_bytes, sf, minstens + 0.5, regel))
 ```
 
-Wat de code niet doet: de wachttijd onthouden over een herstart heen. Na een herstart zendt de Heltec meteen één bericht. Wie het bord vaak na elkaar herstart, zendt dus vaker dan om de 180 s.
+Wat de code niet doet: een dagtotaal bijhouden (ze houdt alleen na elk bericht de wachttijd aan; een join request telt daar niet in mee), en de wachttijd onthouden over een herstart heen. Na een herstart zendt de Heltec meteen één bericht. Wie het bord vaak na elkaar herstart, zendt dus vaker dan om de 180 s.
 
 ---
 
@@ -241,8 +241,8 @@ Dit is een overzicht voor jou; het hoort niet in het verslag.
 
 | Eis uit de opdracht | Bewijs in het verslag |
 |---|---|
-| Data over BLE ontvangen (GAP en GATT) | hoofdstuk 4, alinea Heltec V4; test "Testscript op de Heltec" |
-| Sensordata over LoRa naar TTN | hoofdstuk 5; figuur `figuren/ttn-live-data.png` |
+| Data over BLE ontvangen (GAP en GATT) | hoofdstuk 4, alinea Heltec V4; test "Testscript op de Heltec" (met een test-Pico) |
+| Sensordata over LoRa naar TTN | hoofdstuk 5; figuur `figuren/ttn-live-data.png` (getest met de waarden 0) |
 | Device in TTN, sleutels in de code | Bijlage A (de sleutels zelf staan nergens in het verslag of de repo) |
 | Payload als bytes, decoder in TTN | Bijlage B en de decoder in Bijlage A |
 | Optioneel: OTAA | hoofdstuk 4, alinea The Things Network; test "OTAA-join bij TTN" |
